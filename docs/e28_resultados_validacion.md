@@ -1,10 +1,10 @@
 # E28 — Informe de resultados de validación del pipeline PSG
 
-**Proyecto:** Observatorio de Salud Respiratoria — Instituto Neumológico del Oriente (INO)  
-**Paquete de trabajo:** PT07 — Validación y despliegue  
-**Fecha de ejecución:** 28 de noviembre de 2026  
-**Versión de código evaluada:** commit `1853c66`  
-**Estado:** validaciones funcionales satisfactorias; cierre formal y limpieza pendientes.  
+**Proyecto:** Observatorio de Salud Respiratoria — Instituto Neumológico del Oriente (INO)\
+**Paquete de trabajo:** PT07 — Validación y despliegue\
+**Fecha de ejecución:** 28 de noviembre de 2026\
+**Versión de código evaluada:** commit `1853c66`\
+**Estado:** completada y cerrada formalmente el 28/11/2026, con limpieza autorizada y verificada.\
 **Documento de referencia:** `docs/pt07_validacion_despliegue.md`.
 
 ## 1. Resumen ejecutivo
@@ -15,7 +15,7 @@ Se procesaron 340 documentos únicos en dos lotes (285 y 55). La tabla principal
 
 Se verificaron seis journals de carga y cinco trabajos remotos exitosos, con 910 inserciones acumuladas en tres tablas de prueba. Esta última cifra incluye copias de los mismos estudios destinadas a comprobar escenarios alternativos y no representa 910 estudios distintos.
 
-Las 13 categorías de validación funcional del seguimiento de E28 se consideran satisfactorias. No se han demostrado defectos funcionales bloqueantes en los escenarios ensayados. Persisten hallazgos de calidad de extracción RTF y de visibilidad operativa que requieren seguimiento. La validación técnica no acredita la exactitud clínica de todos los campos ni constituye autorización de despliegue.
+Las 13 categorías de validación funcional del seguimiento de E28 fueron satisfactorias. El cierre incluyó la consolidación de evidencias, la documentación y la eliminación autorizada y verificada del entorno temporal. No se han demostrado defectos funcionales bloqueantes en los escenarios ensayados. Persisten hallazgos de calidad de extracción RTF y de visibilidad operativa que requieren seguimiento. La validación técnica no acredita la exactitud clínica de todos los campos ni constituye autorización de despliegue.
 
 ## 2. Objetivo y alcance
 
@@ -23,7 +23,7 @@ Verificar con datos reales el funcionamiento del código integrado antes de su p
 
 El alcance incluye el flujo PSG `1_extract → 2_transform → 3_load`, la auditoría, el orquestador y sus estados persistentes. No incluye la validación clínica exhaustiva de los documentos, el flujo XPAP, la ejecución programada en producción ni una prueba de capacidad a escala histórica.
 
-## 3. Entorno de validación
+## 3. Entorno utilizado durante la validación
 
 | Elemento | Configuración utilizada |
 |---|---|
@@ -43,7 +43,7 @@ El alcance incluye el flujo PSG `1_extract → 2_transform → 3_load`, la audit
 
 Se reutilizó el entorno virtual existente y se adaptó la configuración YAML de la copia aislada para dirigir las cargas exclusivamente al dataset de validación. Se utilizaron rutas explícitas de entrada, archivado y montaje. La cuenta temporal se autenticó correctamente; una comprobación de acceso a metadatos de una tabla de producción fue denegada. Esta comprobación no equivale a una auditoría exhaustiva de IAM.
 
-No se realizaron cargas en tablas de producción. Los originales de producción se mantuvieron separados de las copias de prueba. El entorno temporal contiene datos clínicos y debe eliminarse una vez autorizado el cierre.
+No se realizaron cargas en tablas de producción. Los originales de producción se mantuvieron separados de las copias de prueba. El entorno temporal albergó las copias de prueba y fue eliminado al cierre, según el registro de limpieza de la sección 14.
 
 ## 4. Muestra e inventarios independientes
 
@@ -288,6 +288,9 @@ Estas referencias identifican las evidencias utilizadas durante la validación. 
 | 11 | Repetición parcial y total de carga | Satisfactorio |
 | 12 | Recuperación ante interrupción | Satisfactorio para el escenario simulado |
 | 13 | Segundo lote diario y repetición documental | Satisfactorio |
+| | **Total funcional al cierre** | **13 de 13 satisfactorios** |
+
+La documentación, la consolidación de evidencias y la limpieza se registran por separado en la sección 14.
 
 Controles complementarios: integridad física de 340 documentos, seis verificaciones SHA-256 y conciliación de seis journals con cinco trabajos remotos, todos satisfactorios.
 
@@ -305,41 +308,36 @@ No se ha efectuado una comparación clínica exhaustiva contra los informes orig
 
 La prueba del segundo lote reproduce una nueva llegada documental, pero no una ejecución automática programada en días distintos. La programación operativa pertenece a una evolución posterior. La recuperación se verificó específicamente ante pérdida de confirmación local de una carga exitosa.
 
-## 14. Protocolo de cierre y limpieza
+## 14. Registro de cierre y limpieza
 
-La limpieza es un criterio obligatorio de cierre acordado durante E28. Las siguientes acciones están **pendientes**, no ejecutadas. Deben realizarse con autorización expresa, tras revisar este informe y preservar únicamente las evidencias necesarias y permitidas.
+La limpieza fue un criterio obligatorio de cierre. Se ejecutó el 28/11/2026 con autorización expresa, una vez consolidadas las evidencias permitidas. El operador confirmó la eliminación de los recursos remotos y la verificación final del entorno local fue satisfactoria.
 
-| Recurso temporal | Acción prevista | Estado |
+| Recurso temporal | Acción ejecutada | Verificación al cierre |
 |---|---|---|
-| Claves de la cuenta de servicio temporal | Revocar las claves activas de prueba y verificar su revocación | Pendiente |
-| IAM de proyecto y dataset | Retirar los permisos concedidos a la cuenta temporal; verificar ausencia de asignaciones residuales | Pendiente |
-| Cuenta de servicio `obsino-psg-e28` | Eliminar la cuenta temporal | Pendiente |
-| Dataset `observatorio-ino-1.pt07_validation` | Eliminar las tres tablas y el dataset, tras verificar el destino exacto | Pendiente |
-| `C:\psg_e28` | Eliminar las copias clínicas y directorios de prueba | Pendiente |
-| `/home/rom/psg_e28` | Eliminar la copia de código, artefactos, logs, journals y clave local | Pendiente |
+| Clave de autenticación de Google Cloud | Eliminación de la clave de prueba | Confirmada por el operador |
+| IAM de proyecto y dataset | Retirada de los permisos específicos de E28 | Confirmada por el operador |
+| Cuenta de servicio `obsino-psg-e28` | Eliminación de la cuenta temporal | Confirmada por el operador |
+| Dataset `observatorio-ino-1.pt07_validation` | Eliminación del dataset de prueba y sus tres tablas | Confirmada por el operador |
+| `C:\psg_e28` | Eliminación de las copias y directorios de prueba | Verificación local satisfactoria |
+| `/home/rom/psg_e28` | Eliminación de la copia de código, los artefactos y la credencial local | Verificación local satisfactoria |
 
-Debe verificarse la conservación de los originales de producción y del repositorio principal antes de eliminar copias. No se eliminarán el proyecto BigQuery completo, datasets productivos, cuentas productivas, el repositorio principal ni el entorno virtual reutilizado.
+Se conservaron los originales de producción, el repositorio principal, su entorno virtual y la documentación técnica. La confirmación de eliminación en BigQuery se refiere a la eliminación lógica. La eliminación física inmediata y los plazos de retención o recuperación del proveedor quedan fuera de la verificación.
 
-La comprobación final debe documentar la ausencia de los directorios, del dataset, de la cuenta y de sus permisos y claves activas. La eliminación lógica de BigQuery no debe confundirse con la eliminación física inmediata de copias sujetas a políticas de retención o recuperación del proveedor. No se ha verificado todavía la limpieza ni el estado final de retención.
-
-### Registro de cierre (por completar)
-
-| Hito | Fecha / evidencia | Estado |
+| Hito de aceptación y cierre | Fecha o evidencia | Estado |
 |---|---|---|
-| Informe revisado e incorporado al repositorio | — | Pendiente |
-| Autorización expresa de limpieza | — | Pendiente |
-| Evidencias permitidas consolidadas | — | Pendiente de revisión final |
-| Revocación y eliminación de recursos | — | Pendiente |
-| Verificación independiente de limpieza | — | Pendiente |
-| Aceptación formal de E28 | — | Pendiente |
+| Validación funcional | 13 de 13 controles satisfactorios (§12) | Completada |
+| Documentación de resultados y consolidación de evidencias | Informe incorporado al repositorio y cierre formal del 28/11/2026 | Completadas |
+| Autorización de limpieza | Autorización expresa registrada en el cierre formal | Confirmada |
+| Eliminación y verificación del entorno temporal | Confirmación remota del operador y verificación local satisfactoria | Completadas |
+| Aceptación formal de E28 | 28/11/2026 | Completada |
 
 ## 15. Conclusión y situación del proyecto
 
 La validación operativa de E28 es satisfactoria para los escenarios ejecutados. El pipeline preservó los 340 documentos y sus registros, mantuvo la equivalencia de datos entre artefactos y destino, evitó cargas duplicadas y recuperó correctamente una carga remota cuya confirmación local se perdió.
 
-Se recomienda aceptar los resultados funcionales, registrar los hallazgos pendientes y completar el protocolo de limpieza antes del cierre formal. E28 no autoriza por sí solo la promoción a producción; esta requiere los controles y autorizaciones del proceso de despliegue correspondiente.
+E28 quedó completada el 28/11/2026 tras las 13 validaciones satisfactorias, la consolidación de evidencias, la documentación y la limpieza autorizada y verificada. Los hallazgos y las limitaciones de la sección 13 permanecen como antecedentes para el seguimiento. La promoción a producción requiere los controles y autorizaciones de E30.
 
-Al finalizar las pruebas, el seguimiento global del proyecto permanece en **28 de 36 evoluciones completadas (77,78 %)**, con siete pendientes (incluida E28) y una deuda técnica diferida. E28 solo debe contabilizarse como completada una vez verificado su cierre.
+Antes del cierre formal se contabilizaban 28 de 36 evoluciones completadas (77,78 %). Con E28 cerrada, el progreso vigente es de **29 de 36 evoluciones completadas (80,56 %)**, seis pendientes y E24 diferida como deuda técnica. **PT07 tiene 2 de 4 evoluciones completadas** (E27 y E28). E29 sigue en curso y E30 permanece pendiente.
 
 ---
 
