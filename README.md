@@ -17,9 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS; staging y estados, en Linux nativo de WSL2. XPAP mantiene XLSX.
-La validación operativa y el despliegue requieren autorización; protocolo, limitaciones
-y propuesta v6.0.0 en [PT07](docs/pt07_validacion_despliegue.md). El marcador vigente
-continúa siendo v5.0.1 en `CHANGELOG.md`.
+El candidato **v6.0.0**, aprobado en `integration/psg-evoluciones` sobre la base publicada `4ce3560`, se identifica con el marcador visual `v6.0.0`. PRD sigue en **v5.0.1**, en `main` (`710460c`). Consulta las [incompatibilidades y la transición](CHANGELOG.md) y el [procedimiento de despliegue pendiente](docs/pt07_validacion_despliegue.md).
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 

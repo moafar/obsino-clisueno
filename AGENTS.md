@@ -120,6 +120,7 @@ No modificar estas políticas sin autorización del responsable del proyecto.
 - No crear etiquetas Git, releases ni desplegar versiones sin autorización expresa.
 - No modificar retrospectivamente versiones publicadas ni sus etiquetas Git.
 - Verificar las pruebas, los criterios de aceptación y el estado del repositorio antes de publicar una versión.
+- Mantener en la raíz del repositorio un único archivo marcador visual de versión, denominado vMAJOR.MINOR.PATCH (por ejemplo, v6.0.0), sin contenido funcional, cuyo nombre deberá actualizarse con cada cambio de versión autorizado y coincidir con la versión vigente de CHANGELOG.md.
 
 ## Principio rector
 

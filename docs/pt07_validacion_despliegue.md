@@ -1,8 +1,10 @@
 # PT07 — Validación, integración y preparación del despliegue PSG
 
-**Base revisada:** `5d5388c65a9faf1f5d73b50dcb06517b4bb634c4`, rama `integration/psg-evoluciones`, más los cambios locales de PT07 descritos aquí. Fecha: 2026-11-28. Marcador conservado: **v5.0.1**, cabecera de `CHANGELOG.md`; no existe un archivo VERSION independiente.
+**Candidato aprobado:** v6.0.0 en `integration/psg-evoluciones`, preparado sobre el último commit publicado `4ce3560`. El archivo visual `v6.0.0` coincide con la cabecera de `CHANGELOG.md`. PRD permanece en v5.0.1, rama `main`, commit `710460c`.
 
-**Alcance:** E27 se valida localmente. E28 y E30 se preparan para ejecución posterior autorizada. E29 tiene revisión técnica completada y cierre formal pendiente. No se han usado documentos reales, BigQuery ni PRD. Los comandos de las secciones 5 y 7 son procedimientos futuros: **no se han ejecutado**. E24 continúa como deuda técnica; no se retiran CSV ni journals. No se implementan PT08/PT09.
+**Seguimiento vigente:** E27 y E28 completadas. E29 en curso, pendiente de resolver formalmente PR #12 tras la promoción. E30 pendiente de despliegue. Progreso global 29/36 (80,56 %) y PT07 2/4.
+
+**Antecedentes:** la revisión local de PT07 se realizó el 28/11/2026 sobre `5d5388c65a9faf1f5d73b50dcb06517b4bb634c4` más los cambios de PT07. La validación operativa posterior y el cierre de E28 están en [el informe de resultados](e28_resultados_validacion.md). Los comandos de despliegue de la sección 7 siguen siendo un procedimiento futuro.
 
 ## 1. Revisión integral y contratos
 
@@ -51,7 +53,7 @@ La cobertura incluye el caso PT07 con RTF sintético, CLI reales de extracción/
 1. **Carga aceptaba UUID malformados.** Reproducción local previa: `validate_psg_uuids()` devolvía `['not-a-uuid']`. Se exige el mismo formato canónico `[0-9a-f]{32}` que en transformación, sin corregir silenciosamente el valor. Fixtures PSG actualizados a UUID sintéticos válidos; XPAP conserva sus identificadores.
 2. **Carga aceptaba completitud NULL.** Reproducción previa: `validate_psg_values()` retornaba normalmente con una serie Float64 nula. E05 lo considera bloqueante técnico. Se rechaza antes de deduplicar o cargar; 0 % continúa siendo válido e informativo. La nulabilidad física de BigQuery no sustituye estas reglas del ETL.
 3. **El fallback T90 imponía coherencia matemática clínica.** Un caso sintético con 11 minutos y TST 10 se rechazaba con `No se puede derivar oxi_t90_pct…`. Se eliminan las comparaciones de signo/rango entre variables clínicas. Se conserva la fórmula, los valores reportados y los operandos; denominador cero deja el derivado NULL. La prueba que exigía rechazo por relación clínica se sustituye por comprobaciones explícitas de preservación y ausencia de esa barrera, conforme a E05.
-4. **Instrucciones operativas obsoletas.** README raíz/de capas/de declaraciones todavía mencionaban rutas de config retiradas, PSG XLSX, colisiones con sufijo temporal y una batería pytest conjunta que colisiona por módulos homónimos. Se corrigen a contrato compartido, PSG Parquet, journal determinista y procesos de pruebas separados. Se conserva el historial de CHANGELOG y el marcador v5.0.1.
+4. **Instrucciones operativas obsoletas.** README raíz/de capas/de declaraciones todavía mencionaban rutas de config retiradas, PSG XLSX, colisiones con sufijo temporal y una batería pytest conjunta que colisiona por módulos homónimos. Se corrigen a contrato compartido, PSG Parquet, journal determinista y procesos de pruebas separados. En esa revisión se conservó el marcador v5.0.1.
 
 Archivos funcionales: `3_load/main.py` y `2_transform/psg/core/transforms.py`; regresiones en sus suites y fixtures PSG, e integración nueva `scripts/tests/test_pt07_pipeline.py`. Documentación: README raíz/de capas/de declaraciones, TODO y este único informe consolidado. Cambios funcionales limitados a esos dos controles del cargador y al fallback T90. No se añaden reglas clínicas, columnas, dependencias ni mecanismos de compatibilidad.
 
@@ -59,15 +61,17 @@ Archivos funcionales: `3_load/main.py` y `2_transform/psg/core/transforms.py`; r
 
 - **Rutas de operación:** ajuste previo a E28 aplicado: PSG no tiene rutas documentales en YAML. Cada ejecución nueva exige `--input`/`--archive-dest`; deben ser disjuntos y cumplir acceso/dispositivo/montaje. En test se declara cada raíz protegida mediante `--protected-root` repetible y obligatorio. El responsable selecciona las rutas autorizadas; no hay defaults de producción ni traslado automático para adaptarlas.
 - **PR12 sigue abierta:** cierre formal pendiente; no volver a fusionar su rama. Véase sección 6.
-- **E28 pendiente:** diferencias con los 9.080 UUID/9.083 filas históricos no están conciliadas. Esa referencia no es una expectativa universal: hay tres filas adicionales de procedencia no verificada y las poblaciones pueden ser distintas.
+- **Alcance de E28:** la validación se cerró sobre la muestra ensayada. Las diferencias con los 9.080 UUID/9.083 filas históricos siguen sin conciliarse contra una población equivalente. Esa referencia no es una expectativa universal: hay tres filas adicionales de procedencia no verificada y las poblaciones pueden ser distintas.
 - WSL2, NTFS documental y ext4 intermedio son requisitos de operación. El preflight comprueba montaje real/acceso, pero no certifica por sí solo que el volumen Windows sea NTFS ni su disponibilidad futura.
 - No hay unicidad global frente a escritores externos ni transacción entre BigQuery y disco. Pérdida eléctrica, reinicio WSL, caída del kernel y restauración de copias con inode distinto no están demostrados. Las pruebas E26 de fallo y SIGKILL son de software local.
 - Una extracción sin checkpoint final no puede tratarse como inventario completo: se recuperan movimientos demostrados y se detiene para revisión. Estados anteriores a E26 pueden carecer de huellas/identidad suficientes; no hay migración automática. `recovery_blocked` no se levanta repitiendo el comando.
 - E24 permanece aplazada: el historial CSV es necesario para UUID y archivados fallidos. Su volumen y los journals crecen; no se aplica limpieza ni SQLite.
-- Faltan volumen diario, ventana operativa y disponibilidad/tiempo máximo aprobados. No se inventa un SLO: medir en E28 y aprobar antes de programación E32. Este PT07 no instala programación.
+- Faltan volumen diario, ventana operativa y disponibilidad/tiempo máximo aprobados. Usar los tiempos observados en E28 como evidencia y acordar estos parámetros antes de la programación E32. Este PT07 no instala programación.
 - Se preservan cambios locales ajenos: un espacio final en `docs/refactoring-proposal.md`, `TODO.md:Zone.Identifier` y `logs/` sin seguimiento. No incluirlos en la entrega ni inspeccionar sus posibles datos clínicos.
 
-## 5. E28 — Protocolo operativo preparado, todavía no ejecutado
+## 5. E28 — Protocolo operativo de referencia
+
+Esta sección conserva el protocolo preparado antes del ensayo. La ejecución efectiva, las variaciones respecto al plan y el cierre formal constan en [los resultados de E28](e28_resultados_validacion.md).
 
 ### 5.1 Autorización, aislamiento y parámetros
 
@@ -418,23 +422,42 @@ La [PR12](https://github.com/moafar/obsino-clisueno/pull/12), «Auditoría autom
 
 La auditoría sigue invocada por extracción, persiste su informe, diferencia OK/ADVERTENCIA/ERROR y bloquea cuando corresponde. Sus modificaciones posteriores están trazadas por E05–E15, E16–E17 y E26; retirar MD5 repetido y controles matemáticos clínicos responde a decisiones aprobadas, no a pérdida accidental del PR. Las pruebas de auditoría y archivado actuales verifican el comportamiento resultante.
 
-**Decisión propuesta, pendiente de aprobación:** consolidar el candidato mediante una única promoción a main y cerrar PR12 como incorporada/sustituida, sin volver a fusionar `feat/psg-auditoria-automatica`. No se cambió el estado remoto ni se envió comentario. E29 no se marca completada porque TODO exige resolución formal del estado en GitHub y decisión aprobada.
+**Decisión aprobada:** promover la rama consolidada a `main` durante E30 y resolver después el estado de PR #12 en GitHub, sin una segunda fusión. La decisión se registró en `4ce3560` para el candidato consolidado `b79cd9a`. E29 queda pendiente de la resolución formal de la PR.
 
 Fuera de la lógica PSG aparecen cambios mecánicos de imports en XPAP, DAM, ACTIGRAFIA, AUTOCPAP, CAPNOGRAFIA y POLIGRAFIA, todos originados por `ecb62e3` al separar `extract_commons`/`transform_commons`; no son nuevas funcionalidades de esos flujos. Los cambios locales ajenos enumerados en la sección 4 no se revierten ni se incluyen en el futuro artefacto. No se han realizado commit, push, merge, rebase ni fetch de Git; la consulta remota fue solo de metadatos de PR12.
 
 ## 7. E30 — Procedimiento de despliegue y reversión preparado
 
+### Preparación confirmada por el responsable
+
+| Comprobación | Resultado comunicado |
+|---|---|
+| Instalación en PRD | v5.0.1 en `main`, commit `710460c` |
+| Entorno Python | Python 3.12.3, PyArrow 26.0.1 y `pip check` satisfactorio |
+| Inventario previo de dependencias | `/home/datosino/clisueno_prd_requirements_pre_v6.txt` |
+| Entrada habitual | `/mnt/e/RESULTADOS` |
+| Archivado | `/mnt/e/RESULTADOS_OBSERVATORIO` |
+| Reprocesamiento | `/mnt/e/RESULTADOS_OBSERVATORIO_REPROCESO` |
+| Disposición de rutas | Tres directorios reorganizados, aprobados y verificados como disjuntos, en el mismo dispositivo lógico |
+| Inventario tras el traslado | 34.976 archivos, de los cuales 34.946 son DOC o RTF, con 40 GB ocupados |
+| Autenticación BigQuery | Satisfactoria |
+| Tabla productiva | `observatorio-ino-1.clisueno.tbl_psg_prd`, 158 columnas, 34.940 registros, región `us-central1` |
+| Cotejo de esquema realizado | Los 157 campos del YAML antiguo coinciden exactamente. `meta_incidencias_calidad` ya existe como `STRING NULLABLE` |
+| Cotejo de esquema pendiente | Comparación definitiva con el YAML candidato v6.0.0 |
+
+El inventario posterior es una referencia para E30. No existe una comparación exhaustiva anterior y posterior al traslado. Estos resultados se incorporan como evidencia comunicada por el responsable.
+
 ### Requisitos y condiciones de aborto
 
-Requiere E28 efectivamente cerrada, resolución formal de E29, autorización del despliegue y del marcador v6.0.0, SHA exacto publicado en main, responsable de operación y reversión, ventana y rutas documentales disjuntas aprobadas. No habilitar programación E32. Confirmar WSL2, NTFS documental, ext4 para el repositorio/staging/estado, catdoc y dependencias del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
+E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. Para desplegar se requiere autorización de E30, cotejo definitivo del esquema, SHA exacto publicado en main, responsable de operación y reversión y ventana confirmada. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL2, NTFS documental, ext4 para el repositorio/staging/estado, catdoc y dependencias del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
 
 Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El esquema E21 declarado no exige migración adicional: verificarlo contra YAML tras autorización; si no coincide, abortar y solicitar una migración separada. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
 
-### Preparación en DEV, después de autorización futura
+### Preparación del candidato y promoción pendiente
 
 1. Fijar y revisar la lista de archivos del candidato, excluyendo logs, datos, credenciales, ADS y el espacio ajeno de `docs/refactoring-proposal.md`.
-2. Registrar el resultado de E28 sobre ese SHA/entorno. Aprobar la actualización de la cabecera de CHANGELOG a v6.0.0 y su descripción de incompatibilidades. Crear/revisar el commit y la promoción a main mediante el flujo Git autorizado; cerrar PR12 según la decisión aprobada. Nada de ello se ejecutó en PT07.
-3. Exportar el snapshot de dependencias ensayado y su SHA256 a evidencia restringida. Conservar el SHA previo de PRD, config local y entorno anterior para reversión. La referencia `710460c` de TODO es histórica, no prueba del estado actual de PRD.
+2. Vincular el SHA definitivo del candidato con la evidencia de E28. El incremento MAJOR, el marcador visual y el CHANGELOG ya están preparados. Tras autorizar E30, revisar y promover el commit a main mediante el flujo Git establecido. Resolver formalmente PR #12 después de promover.
+3. Exportar el snapshot de dependencias ensayado y su SHA256 a evidencia restringida. Conservar el SHA previo de PRD, config local y entorno anterior para reversión. El responsable confirmó `710460c` como SHA instalado antes de v6.0.0. Volver a comprobarlo al abrir la ventana de E30.
 
 ### Aplicación controlada en PRD, solo en una sesión autorizada
 
@@ -534,12 +557,13 @@ print('Esquema conforme:',len(schema),'columnas')
 PY
 ```
 
-## 8. Propuesta de versión
+## 8. Versión MAJOR aprobada y transición
 
-Se propone **v6.0.0**, pendiente de autorización: PSG cambia su formato público de salida/entrada intermedia de XLSX a Parquet, añade `meta_incidencias_calidad` al esquema tipado (157 → 158 campos frente a la referencia v5.0.1), cambia los denominadores de completitud, las reglas tolerantes/duplicados y los requisitos operativos de identidad, bloqueo y persistencia. Los consumidores XLSX y ejecuciones antiguas no son intercambiables ni automáticamente reanudables. Un incremento MAJOR refleja esas incompatibilidades, aunque XPAP conserve su contrato.
+El responsable aprobó **v6.0.0** por las incompatibilidades de PSG con v5.0.1. La salida intermedia cambia de XLSX a Parquet y el esquema tipado pasa de 157 a 158 campos con `meta_incidencias_calidad`. También cambian los denominadores de completitud y los requisitos de invocación y reanudación. XPAP conserva su contrato.
 
-El CSV crudo sigue con 159 campos y el UUID documental continúa basado en el MD5 inicial. No se propone transformar históricos, recalcular completitud histórica ni añadir otra capa de compatibilidad en esta publicación. El marcador y las etiquetas no se han modificado: **v5.0.1 sigue vigente; v6.0.0 es solo una propuesta**.
+La transición requiere actualizar consumidores y comandos de carga a Parquet, usar las rutas documentales explícitas aprobadas, cotejar el YAML candidato completo y reconciliar trabajos pendientes antes del cambio. Conservar los CSV crudos de 159 campos, XLSX históricos y journals. El UUID documental sigue basado en el MD5 inicial y se conserva el contrato de compatibilidad histórica de v5.0.1. Las ejecuciones antiguas pueden requerir revisión manual antes de reanudarse.
 
+El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.0 es el candidato aprobado y v5.0.1 sigue instalada en PRD.**
 
 ### Ajuste puntual previo a E28 — rutas explícitas
 

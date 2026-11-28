@@ -1,3 +1,28 @@
+# v6.0.0 — Contrato PSG tipado y operación recuperable
+
+**Fecha de preparación:** 2026-11-29\
+**Estado:** candidato MAJOR aprobado en `integration/psg-evoluciones`, preparado sobre el último commit publicado `4ce3560`. PRD sigue en **v5.0.1**, rama `main`, commit `710460c`. La promoción y el despliegue corresponden a E30.
+
+## Cambios incluidos
+
+- Extracción PSG con rutas documentales explícitas y disjuntas, auditoría integrada, motivos de rechazo trazables y completitud basada en 124 indicadores lógicos para DOC y 129 para RTF. Se conserva el CSV crudo de 159 campos y el UUID basado en el MD5 inicial del documento.
+- Transformación tipada con normalización tolerante e incidencias en `meta_incidencias_calidad`, deduplicación por UUID y publicación atómica de Parquet con PyArrow/Snappy.
+- Carga incremental con `WRITE_APPEND`, omisión de UUID existentes y conciliación de las filas insertadas. Orquestación mediante bloqueo compartido, estados persistentes y reanudación con verificación de artefactos y trabajos remotos.
+- XPAP conserva su flujo XLSX. El contrato y las pruebas de compatibilidad histórica de v5.0.1 permanecen disponibles.
+
+## Incompatibilidades y transición desde v5.0.1
+
+- La salida intermedia PSG pasa de XLSX a Parquet. Actualizar consumidores y comandos de carga para usar el nuevo formato. Conservar los XLSX históricos y generar Parquet a partir de CSV compatibles verificados cuando haga falta una nueva carga.
+- La salida tipada pasa de 157 a 158 columnas al añadir `meta_incidencias_calidad` como `STRING NULLABLE`. Antes de promover, cotejar nombres, orden, tipos y nulabilidad del YAML candidato con la tabla productiva. La presencia confirmada del campo adicional no sustituye el cotejo completo.
+- Pasar `--input` y `--archive-dest` explícitos a las nuevas extracciones PSG y `--mount` al orquestador. Mantener origen y archivo disjuntos en el mismo dispositivo y staging y logs en Linux nativo de WSL2. En modo test, declarar las raíces protegidas con `--protected-root`.
+- Conservar CSV históricos, artefactos y journals. Reconciliar lotes en curso y trabajos remotos inciertos antes del cambio. Los estados anteriores pueden carecer de evidencias exigidas por v6.0.0. Ante esa situación, revisar el lote antes de reanudarlo. La completitud por formato cambia de base y no implica recalcular históricos.
+
+## Validación y estado
+
+E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 mantiene pendientes el cotejo definitivo del esquema candidato y la ejecución autorizada del despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+
+---
+
 # v5.0.1 -- Extracción PSG tolerante a secciones incompletas y evaluación de completitud
 
 **Fecha de registro:** 2026-11-25
