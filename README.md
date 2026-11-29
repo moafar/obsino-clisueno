@@ -174,7 +174,7 @@ python -m pip install \
 python -m pip check
 ```
 
-En un entorno virtual limpio sobre Windows Server 2019 Standard (build 17763) con WSL1, el operador confirmó 159/159 pruebas y un `pip check` satisfactorio con las 72 restricciones. Se fijan pandas 2.3.3 y PyArrow 23.0.1 para conservar el tipo Arrow exigido por el contrato Parquet. La aceptación formal de WSL1 para PRD sigue pendiente. Las pruebas acreditan compatibilidad funcional en el entorno ensayado. La durabilidad ante cortes eléctricos o fallos del sistema operativo queda fuera de su alcance. [Evidencia y preparación de E30](docs/pt07_validacion_despliegue.md#7-e30--procedimiento-de-despliegue-y-reversión-preparado).
+El 29/11/2026 el responsable aprobó WSL1 como entorno de producción para v6.0.0. La aprobación se limita a Windows Server 2019 Standard, build 17763, con WSL1, DrvFs/NTFS para originales y archivados, LXFS para repositorio, staging y estados, Python 3.12.3 y las 72 dependencias fijadas en `constraints.txt`. El operador confirmó 159/159 pruebas y un `pip check` satisfactorio en un entorno virtual limpio. Se fijan pandas 2.3.3 y PyArrow 23.0.1 para conservar el tipo Arrow exigido por el contrato Parquet. La decisión no autoriza el despliegue. Las pruebas acreditan compatibilidad funcional en el entorno ensayado. La durabilidad ante cortes eléctricos o fallos del sistema operativo queda fuera de su alcance. [Evidencia y preparación de E30](docs/pt07_validacion_despliegue.md#7-e30--procedimiento-de-despliegue-y-reversión-preparado).
 
 ### [v4.1.1] Corrección definitiva de rutas de salida y limpieza de depuración
 

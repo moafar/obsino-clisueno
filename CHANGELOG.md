@@ -19,13 +19,14 @@
 
 ## Validación y estado
 
-E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes la aceptación formal de WSL1, la preparación de la reversión, la autorización y el despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes la preparación de la reversión, la autorización y el despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
 
 ## Dependencias y compatibilidad de ejecución
 
 - Instalar los tres archivos `requirements.txt` juntos con `-c constraints.txt`. Las 72 restricciones proceden del informe JSON del resolvedor de pip, con las dependencias residuales excluidas. Esta instalación fija las versiones probadas.
 - En WSL1, la primera suite de carga con pandas 3.1.1 y PyArrow 26.0.1 registró 19 errores y 4 fallos de aserción, principalmente por el tipo Arrow `large_string`. Con pandas 2.3.3, PyArrow 23.0.1 y las demás restricciones se conserva el contrato Parquet estricto.
 - El operador confirmó `pip check` y 159/159 pruebas en un entorno virtual limpio sobre Windows Server 2019 Standard (build 17763) con WSL1. La compatibilidad funcional observada cubre enlaces, sincronización, bloqueos y recuperación en los escenarios ensayados. La durabilidad ante cortes eléctricos y fallos del sistema operativo queda fuera de la evidencia.
+- El 29/11/2026 el responsable aprobó WSL1 para producción con v6.0.0, en revisión de E04. La aprobación se limita a Windows Server 2019 Standard, build 17763, con WSL1, DrvFs/NTFS para originales y archivados, LXFS para repositorio, staging y estados, Python 3.12.3 y las 72 dependencias fijadas en `constraints.txt`. La aprobación del entorno no autoriza el despliegue.
 
 ---
 
