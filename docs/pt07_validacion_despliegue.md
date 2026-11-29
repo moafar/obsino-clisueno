@@ -1,6 +1,6 @@
 # PT07 — Validación, integración y preparación del despliegue PSG
 
-**Candidato aprobado:** v6.0.0 en `integration/psg-evoluciones`, preparado sobre el último commit publicado `4ce3560`. El archivo visual `v6.0.0` coincide con la cabecera de `CHANGELOG.md`. PRD permanece en v5.0.1, rama `main`, commit `710460c`.
+**Candidato aprobado:** v6.0.0 en `integration/psg-evoluciones`. Base de preparación `4ce3560` y candidato ensayado en E30 `653c3e8`. El archivo visual `v6.0.0` coincide con la cabecera de `CHANGELOG.md`. PRD permanece en v5.0.1, rama `main`, commit `710460c`.
 
 **Seguimiento vigente:** E27 y E28 completadas. E29 en curso, pendiente de resolver formalmente PR #12 tras la promoción. E30 pendiente de despliegue. Progreso global 29/36 (80,56 %) y PT07 2/4.
 
@@ -25,7 +25,7 @@ Se reutilizaron E05, E06–E07, E23, E34–E36 y E25–E26. No se repitieron ben
 
 ## 2. Pruebas y entorno observado
 
-Entorno DEV observado: Python 3.12.3, pandas 2.3.3, PyArrow 23.0.1, google-cloud-bigquery 3.40.1, openpyxl 3.1.5, striprtf 0.0.29 y PyYAML 6.0.3. `catdoc` disponible en `/usr/bin/catdoc`. `pip check`: **No broken requirements found**. No se instalaron dependencias. Los requirements se mantienen por capa; no fijan todas las versiones transitivas, por lo que otra instalación debe volver a verificarse.
+Entorno DEV observado: Python 3.12.3, pandas 2.3.3, PyArrow 23.0.1, google-cloud-bigquery 3.40.1, openpyxl 3.1.5, striprtf 0.0.29 y PyYAML 6.0.3. `catdoc` disponible en `/usr/bin/catdoc`. `pip check`: **No broken requirements found**. No se instalaron dependencias. Los requirements se mantienen por capa. La instalación candidata de E30 usa adicionalmente las 72 restricciones verificadas en WSL1 (sección 7).
 
 Se ejecuta una sola batería con cuatro procesos, evitando colisiones entre módulos de prueba homónimos de extracción y carga:
 
@@ -62,7 +62,7 @@ Archivos funcionales: `3_load/main.py` y `2_transform/psg/core/transforms.py`; r
 - **Rutas de operación:** ajuste previo a E28 aplicado: PSG no tiene rutas documentales en YAML. Cada ejecución nueva exige `--input`/`--archive-dest`; deben ser disjuntos y cumplir acceso/dispositivo/montaje. En test se declara cada raíz protegida mediante `--protected-root` repetible y obligatorio. El responsable selecciona las rutas autorizadas; no hay defaults de producción ni traslado automático para adaptarlas.
 - **PR12 sigue abierta:** cierre formal pendiente; no volver a fusionar su rama. Véase sección 6.
 - **Alcance de E28:** la validación se cerró sobre la muestra ensayada. Las diferencias con los 9.080 UUID/9.083 filas históricos siguen sin conciliarse contra una población equivalente. Esa referencia no es una expectativa universal: hay tres filas adicionales de procedencia no verificada y las poblaciones pueden ser distintas.
-- WSL2, NTFS documental y ext4 intermedio son requisitos de operación. El preflight comprueba montaje real/acceso, pero no certifica por sí solo que el volumen Windows sea NTFS ni su disponibilidad futura.
+- E04 tomó WSL2 y ext4 para los intermedios como referencia. PRD usa WSL1 con LXFS para el estado y DrvFs para los documentos NTFS. La validación funcional aislada de E30 está documentada en la sección 7 y la aceptación formal de WSL1 sigue pendiente. El preflight comprueba montaje real/acceso, pero no certifica por sí solo que el volumen Windows sea NTFS ni su disponibilidad futura.
 - No hay unicidad global frente a escritores externos ni transacción entre BigQuery y disco. Pérdida eléctrica, reinicio WSL, caída del kernel y restauración de copias con inode distinto no están demostrados. Las pruebas E26 de fallo y SIGKILL son de software local.
 - Una extracción sin checkpoint final no puede tratarse como inventario completo: se recuperan movimientos demostrados y se detiene para revisión. Estados anteriores a E26 pueden carecer de huellas/identidad suficientes; no hay migración automática. `recovery_blocked` no se levanta repitiendo el comando.
 - E24 permanece aplazada: el historial CSV es necesario para UUID y archivados fallidos. Su volumen y los journals crecen; no se aplica limpieza ni SQLite.
@@ -72,6 +72,8 @@ Archivos funcionales: `3_load/main.py` y `2_transform/psg/core/transforms.py`; r
 ## 5. E28 — Protocolo operativo de referencia
 
 Esta sección conserva el protocolo preparado antes del ensayo. La ejecución efectiva, las variaciones respecto al plan y el cierre formal constan en [los resultados de E28](e28_resultados_validacion.md).
+
+Para instalaciones nuevas del candidato se aplica la receta con `constraints.txt` de E30. Los comandos de esta sección conservan el contexto histórico de E28.
 
 ### 5.1 Autorización, aislamiento y parámetros
 
@@ -433,7 +435,8 @@ Fuera de la lógica PSG aparecen cambios mecánicos de imports en XPAP, DAM, ACT
 | Comprobación | Resultado comunicado |
 |---|---|
 | Instalación en PRD | v5.0.1 en `main`, commit `710460c` |
-| Entorno Python | Python 3.12.3, PyArrow 26.0.1 y `pip check` satisfactorio |
+| Plataforma observada | Windows Server 2019 Standard, build 17763, con WSL1 |
+| Entorno original de PRD | Python 3.12.3, pandas 3.1.1, PyArrow 26.0.1 y `pip check` satisfactorio antes de la prueba aislada |
 | Inventario previo de dependencias | `/home/datosino/clisueno_prd_requirements_pre_v6.txt` |
 | Entrada habitual | `/mnt/e/RESULTADOS` |
 | Archivado | `/mnt/e/RESULTADOS_OBSERVATORIO` |
@@ -443,34 +446,74 @@ Fuera de la lógica PSG aparecen cambios mecánicos de imports en XPAP, DAM, ACT
 | Autenticación BigQuery | Satisfactoria |
 | Tabla productiva | `observatorio-ino-1.clisueno.tbl_psg_prd`, 158 columnas, 34.940 registros, región `us-central1` |
 | Cotejo de esquema realizado | Los 157 campos del YAML antiguo coinciden exactamente. `meta_incidencias_calidad` ya existe como `STRING NULLABLE` |
-| Cotejo de esquema pendiente | Comparación definitiva con el YAML candidato v6.0.0 |
+| Cotejo definitivo del candidato | El operador confirmó coincidencia exacta de los 158 campos del YAML v6.0.0 con el esquema físico productivo. Sin migración necesaria |
 
 El inventario posterior es una referencia para E30. No existe una comparación exhaustiva anterior y posterior al traslado. Estos resultados se incorporan como evidencia comunicada por el responsable.
 
+### Compatibilidad funcional observada en WSL1
+
+El operador probó el candidato `653c3e8` en un entorno aislado de PRD, sin cambiar el repositorio operativo ni efectuar cargas reales en BigQuery.
+
+| Comprobación | Resultado comunicado |
+|---|---|
+| Enlaces físicos e identidad por inode en DrvFs | OK |
+| `fsync` de archivos y directorios en LXFS y DrvFs | OK |
+| Exclusión mutua con `flock` | OK |
+| Sustitución con `os.replace` | OK |
+| Liberación de bloqueos tras SIGKILL | OK |
+| Herencia de bloqueos y recuperación del pipeline | OK |
+
+Los resultados describen la configuración y los escenarios ensayados. La durabilidad ante cortes eléctricos y fallos del sistema operativo queda fuera de la evidencia. La aceptación formal de WSL1 en sustitución de la referencia WSL2 de E04 sigue pendiente.
+
+### Incidencia de dependencias e instalación limpia
+
+La primera suite de carga en el entorno original de PRD, con pandas 3.1.1 y PyArrow 26.0.1, presentó 19 errores y 4 fallos de aserción. La causa principal observada fue la aparición del tipo Arrow `large_string`, incompatible con el contrato estricto de Parquet. El operador resolvió la incidencia con pandas 2.3.3 y PyArrow 23.0.1, alineó otras dependencias principales con DEV y obtuvo 72 restricciones a partir del informe JSON del resolvedor de pip, excluyendo dependencias residuales.
+
+En un entorno virtual completamente limpio instalado con esas restricciones, el operador confirmó `pip check` satisfactorio y **159/159 pruebas**: extracción 81/81, transformación 21/21, carga simulada 36/36 y orquestación e integración 21/21. Se reproducen las versiones del conjunto ensayado. La instalación depende de la disponibilidad de distribuciones compatibles para la plataforma y Python.
+
+Desde la raíz del candidato, con el entorno virtual limpio activo:
+
+```bash
+python -m pip install \
+    -c constraints.txt \
+    -r 1_extract/requirements.txt \
+    -r 2_transform/requirements.txt \
+    -r 3_load/requirements.txt
+python -m pip check
+```
+
+El archivo `constraints.txt` usa UTF-8, saltos LF y salto final. SHA-256 verificado: `9fd66feaa9a7605232dfce3cc0d451f07b0265bf482dfbfba6d326d7556ad3e4`.
+
 ### Requisitos y condiciones de aborto
 
-E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. Para desplegar se requiere autorización de E30, cotejo definitivo del esquema, SHA exacto publicado en main, responsable de operación y reversión y ventana confirmada. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL2, NTFS documental, ext4 para el repositorio/staging/estado, catdoc y dependencias del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
+E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. El cotejo definitivo del esquema está confirmado. Para desplegar se requiere aceptar formalmente WSL1, preparar la reversión y confirmar autorización de E30, SHA exacto publicado en main, responsables y ventana. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL1, NTFS documental vía DrvFs, LXFS para repositorio, staging y estado, catdoc y versiones del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
 
-Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El esquema E21 declarado no exige migración adicional: verificarlo contra YAML tras autorización; si no coincide, abortar y solicitar una migración separada. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
+Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El cotejo exacto comunicado no exige migración. Revalidar el esquema en la ventana autorizada y abortar si hay diferencias. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
 
 ### Preparación del candidato y promoción pendiente
 
 1. Fijar y revisar la lista de archivos del candidato, excluyendo logs, datos, credenciales, ADS y el espacio ajeno de `docs/refactoring-proposal.md`.
 2. Vincular el SHA definitivo del candidato con la evidencia de E28. El incremento MAJOR, el marcador visual y el CHANGELOG ya están preparados. Tras autorizar E30, revisar y promover el commit a main mediante el flujo Git establecido. Resolver formalmente PR #12 después de promover.
-3. Exportar el snapshot de dependencias ensayado y su SHA256 a evidencia restringida. Conservar el SHA previo de PRD, config local y entorno anterior para reversión. El responsable confirmó `710460c` como SHA instalado antes de v6.0.0. Volver a comprobarlo al abrir la ventana de E30.
+3. Verificar el SHA-256 de `constraints.txt` y preparar la reversión con el inventario previo de PRD y el entorno anterior. Conservar el SHA previo de PRD, config local y entorno anterior para reversión. El responsable confirmó `710460c` como SHA instalado antes de v6.0.0. Volver a comprobarlo al abrir la ventana de E30.
 
 ### Aplicación controlada en PRD, solo en una sesión autorizada
 
 Mantener la ruta operativa `~/obsino/clisueno2` y staging en su ubicación canónica; los journals contienen rutas absolutas e identidad de inode. No desplegar sobre un directorio nuevo copiando estados y suponiendo que siguen válidos. Detener/coordinar invocaciones manuales y cualquier automatización externa de PSG/XPAP antes de cambiar código o entorno; el software antiguo puede no respetar el bloqueo nuevo.
 
-Comandos de promoción futura, con SHA/ventana aprobados y sin procesos activos:
+Comandos de promoción futura, con SHA y ventana aprobados y sin procesos activos. Ejecutar el bloque completo. Fijar `PSG_PYTHON` a la ruta absoluta del intérprete base de PRD:
 
 ```bash
+(
+set -euo pipefail
 cd "$HOME/obsino/clisueno2"
 : "${PSG_RELEASE_SHA:?commit exacto aprobado en main}"
-: "${PSG_ENV_SNAPSHOT:?snapshot ensayado de dependencias}"
 : "${PSG_DEPLOY_ID:?identificador de ventana aprobado}"
 : "${PSG_PROD_MOUNT:?montaje documental aprobado}"
+: "${PSG_PYTHON:?ruta absoluta del intérprete base de PRD}"
+case "$PSG_PYTHON" in /*) ;; *) exit 1 ;; esac
+psg_python="$(realpath -e -- "$PSG_PYTHON")"
+case "$psg_python" in "$(pwd -P)/.venv/"*) exit 1 ;; esac
+test "$("$psg_python" --version)" = "Python 3.12.3"
 test "$(git branch --show-current)" = main
 git diff --exit-code
 git diff --cached --exit-code
@@ -482,15 +525,26 @@ flock -n staging/.psg-run.lock -c 'echo "Bloqueo global disponible"'
 git fetch origin main
 test "$(git rev-parse FETCH_HEAD)" = "$PSG_RELEASE_SHA"
 git merge --ff-only FETCH_HEAD
+printf '%s\n' '9fd66feaa9a7605232dfce3cc0d451f07b0265bf482dfbfba6d326d7556ad3e4  constraints.txt' | sha256sum --check
+test -d .venv
+test ! -L .venv
 test ! -e ".venv.before-${PSG_DEPLOY_ID}"
-mv .venv ".venv.before-${PSG_DEPLOY_ID}"
-python3 -m venv .venv
-.venv/bin/python -m pip install -r "$PSG_ENV_SNAPSHOT"
+test ! -L ".venv.before-${PSG_DEPLOY_ID}"
+mv -T -- .venv ".venv.before-${PSG_DEPLOY_ID}"
+"$psg_python" -m venv .venv
+.venv/bin/python -m pip install \
+    -c constraints.txt \
+    -r 1_extract/requirements.txt \
+    -r 2_transform/requirements.txt \
+    -r 3_load/requirements.txt
 .venv/bin/python -m pip check
 command -v catdoc
 mountpoint "$PSG_PROD_MOUNT"
 findmnt -T staging
+)
 ```
+
+Si falla la creación, la instalación o `pip check`, el bloque termina y la operación sigue detenida. Si ya se movió el entorno anterior, aplicar la restauración de la sección Reversión antes de reanudar el servicio.
 
 La coordinación de mantenimiento debe mantenerse durante toda la aplicación; la comprobación `flock` por sí sola no detiene invocaciones antiguas. No mover ni limpiar staging, journals, CSV históricos, archivos NTFS ni claves. Una copia de seguridad no autoriza a restaurar inodes nuevos sobre journals activos: ante desastre se debe reconciliar, no reanudar a ciegas.
 
@@ -522,16 +576,32 @@ La reversión de código debe prepararse/revisarse en DEV como **un nuevo commit
 
 ```bash
 # Solo tras aprobar/publicar el commit de reversión y con operación detenida.
+(
+set -euo pipefail
 cd "$HOME/obsino/clisueno2"
 : "${PSG_ROLLBACK_SHA:?SHA de reversión aprobado en main}"
 git fetch origin main
 test "$(git rev-parse FETCH_HEAD)" = "$PSG_ROLLBACK_SHA"
 git merge --ff-only FETCH_HEAD
-# Si procede restaurar el entorno previo; ambos nombres deben ser nuevos/existentes según el acta.
-test ! -e ".venv.failed-${PSG_DEPLOY_ID}"
-mv .venv ".venv.failed-${PSG_DEPLOY_ID}"
-mv ".venv.before-${PSG_DEPLOY_ID}" .venv
+)
+```
+
+Si el entorno anterior se movió, restaurarlo con el mismo `PSG_DEPLOY_ID`, incluso si la creación dejó `.venv` ausente o incompleto. El entorno restaurado debe pasar `pip check`:
+
+```bash
+(
+set -euo pipefail
+cd "$HOME/obsino/clisueno2"
+: "${PSG_DEPLOY_ID:?identificador usado al sustituir el entorno}"
+test -d ".venv.before-${PSG_DEPLOY_ID}"
+if [ -e .venv ] || [ -L .venv ]; then
+    test ! -e ".venv.failed-${PSG_DEPLOY_ID}"
+    test ! -L ".venv.failed-${PSG_DEPLOY_ID}"
+    mv -T -- .venv ".venv.failed-${PSG_DEPLOY_ID}"
+fi
+mv -T -- ".venv.before-${PSG_DEPLOY_ID}" .venv
 .venv/bin/python -m pip check
+)
 ```
 
 Restaurar la configuración local aprobada sin sustituir estados ni originales. **v5.0.1 no entiende la salida Parquet ni los journals nuevos:** volver al código antiguo no autoriza a procesar sus artefactos ni a continuar un lote v6. La operación permanecerá detenida hasta reconciliar cargas y definir qué versión puede completar cada ejecución. El esquema ampliado y las filas ya cargadas se conservan; cualquier reversión de datos requiere otro plan y autorización. Comprobar XPAP por su ruta XLSX antes de reabrirlo. El responsable acepta por escrito el estado final antes de salir de mantenimiento.
@@ -561,7 +631,7 @@ PY
 
 El responsable aprobó **v6.0.0** por las incompatibilidades de PSG con v5.0.1. La salida intermedia cambia de XLSX a Parquet y el esquema tipado pasa de 157 a 158 campos con `meta_incidencias_calidad`. También cambian los denominadores de completitud y los requisitos de invocación y reanudación. XPAP conserva su contrato.
 
-La transición requiere actualizar consumidores y comandos de carga a Parquet, usar las rutas documentales explícitas aprobadas, cotejar el YAML candidato completo y reconciliar trabajos pendientes antes del cambio. Conservar los CSV crudos de 159 campos, XLSX históricos y journals. El UUID documental sigue basado en el MD5 inicial y se conserva el contrato de compatibilidad histórica de v5.0.1. Las ejecuciones antiguas pueden requerir revisión manual antes de reanudarse.
+La transición requiere actualizar consumidores y comandos de carga a Parquet, usar las rutas documentales explícitas aprobadas, revalidar el esquema ya cotejado al abrir la ventana y reconciliar trabajos pendientes antes del cambio. Conservar los CSV crudos de 159 campos, XLSX históricos y journals. El UUID documental sigue basado en el MD5 inicial y se conserva el contrato de compatibilidad histórica de v5.0.1. Las ejecuciones antiguas pueden requerir revisión manual antes de reanudarse.
 
 El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.0 es el candidato aprobado y v5.0.1 sigue instalada en PRD.**
 

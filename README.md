@@ -16,7 +16,7 @@ source .venv/bin/activate
 ```
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
-permanecen en NTFS; staging y estados, en Linux nativo de WSL2. XPAP mantiene XLSX.
+permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
 El candidato **v6.0.0**, aprobado en `integration/psg-evoluciones` sobre la base publicada `4ce3560`, se identifica con el marcador visual `v6.0.0`. PRD sigue en **v5.0.1**, en `main` (`710460c`). Consulta las [incompatibilidades y la transición](CHANGELOG.md) y el [procedimiento de despliegue pendiente](docs/pt07_validacion_despliegue.md).
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
@@ -158,9 +158,23 @@ Ejemplos de nombre de subproceso para documentar/estandarizar comandos:
 ## Requisitos generales
 
 - Entorno virtual Python (`.venv`).
-- Dependencias por capa (`1_extract/requirements.txt`, `2_transform/requirements.txt`, `3_load/requirements.txt`).
+- `catdoc` para la extracción de DOC.
+- Dependencias Python declaradas por capa y versiones comprobadas en `constraints.txt`.
 - Credenciales GCP para `load` en:
     - `3_load/secrets/obsino_clisueno_key.json`
+
+Desde la raíz del repositorio, con el entorno virtual activo, instalar las tres capas juntas:
+
+```bash
+python -m pip install \
+    -c constraints.txt \
+    -r 1_extract/requirements.txt \
+    -r 2_transform/requirements.txt \
+    -r 3_load/requirements.txt
+python -m pip check
+```
+
+En un entorno virtual limpio sobre Windows Server 2019 Standard (build 17763) con WSL1, el operador confirmó 159/159 pruebas y un `pip check` satisfactorio con las 72 restricciones. Se fijan pandas 2.3.3 y PyArrow 23.0.1 para conservar el tipo Arrow exigido por el contrato Parquet. La aceptación formal de WSL1 para PRD sigue pendiente. Las pruebas acreditan compatibilidad funcional en el entorno ensayado. La durabilidad ante cortes eléctricos o fallos del sistema operativo queda fuera de su alcance. [Evidencia y preparación de E30](docs/pt07_validacion_despliegue.md#7-e30--procedimiento-de-despliegue-y-reversión-preparado).
 
 ### [v4.1.1] Corrección definitiva de rutas de salida y limpieza de depuración
 

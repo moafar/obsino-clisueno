@@ -13,13 +13,19 @@
 ## Incompatibilidades y transición desde v5.0.1
 
 - La salida intermedia PSG pasa de XLSX a Parquet. Actualizar consumidores y comandos de carga para usar el nuevo formato. Conservar los XLSX históricos y generar Parquet a partir de CSV compatibles verificados cuando haga falta una nueva carga.
-- La salida tipada pasa de 157 a 158 columnas al añadir `meta_incidencias_calidad` como `STRING NULLABLE`. Antes de promover, cotejar nombres, orden, tipos y nulabilidad del YAML candidato con la tabla productiva. La presencia confirmada del campo adicional no sustituye el cotejo completo.
-- Pasar `--input` y `--archive-dest` explícitos a las nuevas extracciones PSG y `--mount` al orquestador. Mantener origen y archivo disjuntos en el mismo dispositivo y staging y logs en Linux nativo de WSL2. En modo test, declarar las raíces protegidas con `--protected-root`.
+- La salida tipada pasa de 157 a 158 columnas al añadir `meta_incidencias_calidad` como `STRING NULLABLE`. El operador confirmó la coincidencia exacta de los 158 campos del YAML candidato con el esquema físico productivo. El despliegue no requiere migración de esquema.
+- Pasar `--input` y `--archive-dest` explícitos a las nuevas extracciones PSG y `--mount` al orquestador. Mantener origen y archivo disjuntos en el mismo dispositivo y staging y logs en el sistema de archivos Linux de WSL. En modo test, declarar las raíces protegidas con `--protected-root`.
 - Conservar CSV históricos, artefactos y journals. Reconciliar lotes en curso y trabajos remotos inciertos antes del cambio. Los estados anteriores pueden carecer de evidencias exigidas por v6.0.0. Ante esa situación, revisar el lote antes de reanudarlo. La completitud por formato cambia de base y no implica recalcular históricos.
 
 ## Validación y estado
 
-E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 mantiene pendientes el cotejo definitivo del esquema candidato y la ejecución autorizada del despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes la aceptación formal de WSL1, la preparación de la reversión, la autorización y el despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+
+## Dependencias y compatibilidad de ejecución
+
+- Instalar los tres archivos `requirements.txt` juntos con `-c constraints.txt`. Las 72 restricciones proceden del informe JSON del resolvedor de pip, con las dependencias residuales excluidas. Esta instalación fija las versiones probadas.
+- En WSL1, la primera suite de carga con pandas 3.1.1 y PyArrow 26.0.1 registró 19 errores y 4 fallos de aserción, principalmente por el tipo Arrow `large_string`. Con pandas 2.3.3, PyArrow 23.0.1 y las demás restricciones se conserva el contrato Parquet estricto.
+- El operador confirmó `pip check` y 159/159 pruebas en un entorno virtual limpio sobre Windows Server 2019 Standard (build 17763) con WSL1. La compatibilidad funcional observada cubre enlaces, sincronización, bloqueos y recuperación en los escenarios ensayados. La durabilidad ante cortes eléctricos y fallos del sistema operativo queda fuera de la evidencia.
 
 ---
 
