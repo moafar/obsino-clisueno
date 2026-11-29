@@ -1,10 +1,13 @@
 # v6.0.1 — Corrección de la calidad de fechas PSG
 
-**Estado:** candidato PATCH aprobado en `integration/psg-evoluciones`. PRD continúa en v6.0.0 (`9dbaef0`).
+**Estado:** versión productiva publicada en `main` e instalada en PRD mediante fast-forward al commit `7351172f5795a4768e4b2c8e465ec50784ac22a6`.
 
 - Auditoría y transformación aplican el mismo criterio estricto de calendario. Las fechas de estudio inválidas o ausentes generan una advertencia y llegan a BigQuery como NULL con la incidencia y el valor original. Se conservan el CSV original y los controles técnicos bloqueantes.
 - La corrección mantiene el contrato CSV y Parquet y el esquema físico de BigQuery. [Procedimiento para continuar desde el CSV de 2023](docs/pt07_validacion_despliegue.md#corrección-de-calidad-de-fechas-psg-tras-el-despliegue).
-- La revisión funcional acreditó 161/161 pruebas en DEV, incluidas las regresiones PSG y XPAP y la carga simulada. E29 y E30 siguen abiertas.
+- La revisión funcional acreditó 161/161 pruebas en DEV, incluidas las regresiones PSG y XPAP y la carga simulada. En esa etapa, E29 y E30 seguían abiertas.
+
+- La regresión productiva superó 161/161 pruebas en WSL1 con Python 3.12.3 y 72 dependencias verificadas. La raíz en `PYTHONPATH` se necesitó temporalmente para la suite de transformación. La CLI ordinaria se verificó sin ese ajuste.
+- Se preservó el CSV de 2023 y se cargaron 7.626 registros. La conciliación final confirmó 42.566 UUID únicos globales y cero diferencias entre Parquet y BigQuery en fechas e incidencias del lote. El responsable aceptó formalmente el cierre de E30 el 29/11/2026. [Resultados y cierre de E30](docs/pt07_validacion_despliegue.md#9-resultados-productivos-y-cierre-formal-de-e30).
 
 ---
 
@@ -29,7 +32,7 @@
 
 ## Validación y estado
 
-E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes el seguimiento del lote histórico de 2023 y la corrección de calidad de fechas. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. En esa etapa, E30 seguía abierta con el lote histórico de 2023 y la corrección de fechas pendientes. Ambos se abordaron en v6.0.1. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
 
 ## Dependencias y compatibilidad de ejecución
 

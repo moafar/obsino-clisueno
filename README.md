@@ -17,7 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
-El candidato PATCH **v6.0.1**, aprobado en `integration/psg-evoluciones`, se identifica con el marcador visual `v6.0.1`. PRD ejecuta **v6.0.0** (`9dbaef0`) según la validación de E30 comunicada por el responsable. Consulta las [incompatibilidades y la transición](CHANGELOG.md) y el [seguimiento de E30](docs/pt07_validacion_despliegue.md).
+PRD ejecuta **v6.0.1** (`7351172f5795a4768e4b2c8e465ec50784ac22a6`), publicada en `main` e instalada mediante fast-forward. La regresión productiva en WSL1 con Python 3.12.3 y 72 dependencias verificadas superó **161/161 pruebas**. El responsable aceptó formalmente el cierre de E30 el 29/11/2026. [Resultados y cierre de E30](docs/pt07_validacion_despliegue.md#9-resultados-productivos-y-cierre-formal-de-e30).
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 

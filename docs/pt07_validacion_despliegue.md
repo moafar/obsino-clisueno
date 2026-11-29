@@ -1,8 +1,8 @@
 # PT07 — Validación, integración y preparación del despliegue PSG
 
-**Candidato aprobado:** PATCH v6.0.1 en `integration/psg-evoluciones`. El marcador visual `v6.0.1` coincide con la cabecera de `CHANGELOG.md`. Base de preparación de v6.0.0: `4ce3560`. Candidato de v6.0.0 ensayado en E30: `653c3e8`. El responsable comunicó que PRD pasó de v5.0.1 (`710460c`) a v6.0.0 (`9dbaef0`) durante E30, con 159/159 pruebas satisfactorias. E30 sigue abierta.
+**Versión productiva:** v6.0.1, commit `7351172f5795a4768e4b2c8e465ec50784ac22a6`, publicado en `main` e instalado en PRD mediante fast-forward. El marcador visual `v6.0.1` coincide con la cabecera de `CHANGELOG.md`.
 
-**Seguimiento vigente:** E27 y E28 completadas. E29 en curso, pendiente de resolver formalmente PR #12 tras la promoción. E30 sigue abierta tras el despliegue de v6.0.0. El PATCH v6.0.1 está aprobado y su despliegue requiere autorización. Progreso global 29/36 (80,56 %) y PT07 2/4.
+**Seguimiento vigente:** E27, E28 y E30 completadas. El responsable aceptó formalmente el cierre de E30 el 29/11/2026. La siguiente acción de PT07 es resolver formalmente la PR #12 (E29). Progreso global 30/36 (83,33 %) y PT07 3/4 (75 %).
 
 **Antecedentes:** la revisión local de PT07 se realizó el 28/11/2026 sobre `5d5388c65a9faf1f5d73b50dcb06517b4bb634c4` más los cambios de PT07. La validación operativa posterior y el cierre de E28 están en [el informe de resultados](e28_resultados_validacion.md). La sección 7 conserva el procedimiento de despliegue y registra el seguimiento posterior.
 
@@ -430,6 +430,8 @@ Fuera de la lógica PSG aparecen cambios mecánicos de imports en XPAP, DAM, ACT
 
 ## 7. E30 — Procedimiento de despliegue y reversión preparado
 
+Esta sección conserva la preparación y el procedimiento previos al despliegue. Los resultados efectivos y el cierre formal están en la [sección 9](#9-resultados-productivos-y-cierre-formal-de-e30).
+
 ### Preparación confirmada por el responsable
 
 | Comprobación | Resultado comunicado |
@@ -641,7 +643,7 @@ El responsable aprobó **v6.0.0** por las incompatibilidades de PSG con v5.0.1. 
 
 La transición requiere actualizar consumidores y comandos de carga a Parquet, usar las rutas documentales explícitas aprobadas, revalidar el esquema ya cotejado al abrir la ventana y reconciliar trabajos pendientes antes del cambio. Conservar los CSV crudos de 159 campos, XLSX históricos y journals. El UUID documental sigue basado en el MD5 inicial y se conserva el contrato de compatibilidad histórica de v5.0.1. Las ejecuciones antiguas pueden requerir revisión manual antes de reanudarse.
 
-El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.1 es el candidato PATCH aprobado y PRD continúa en v6.0.0 (`9dbaef0`).**
+El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.1 es el PATCH instalado en PRD.** v6.0.0 (`9dbaef0`) fue la versión productiva anterior.
 
 ### Ajuste puntual previo a E28 — rutas explícitas
 
@@ -698,4 +700,65 @@ Conciliar recibidos, omitidos e insertados con el journal y el resultado de carg
 
 Validación en DEV: 161/161 pruebas satisfactorias (82 de extracción y auditoría, 22 de transformación, 36 de carga y 21 de orquestación e integración), incluidas las regresiones XPAP. Una prueba integrada reproduce las cinco fechas inválidas y la ausencia, verifica que el flujo automático continúa y comprueba los seis NULL y sus incidencias en la carga simulada.
 
-**Versionado aprobado:** PATCH v6.0.1. Corrige una discrepancia de validación y aplica la tolerancia aprobada sin migración de esquema ni cambio del formato del CSV o Parquet. E29 y E30 permanecen abiertas.
+**Versionado aprobado:** PATCH v6.0.1. Corrige una discrepancia de validación y aplica la tolerancia aprobada sin migración de esquema ni cambio del formato del CSV o Parquet. En esa etapa E29 y E30 permanecían abiertas.
+
+
+## 9. Resultados productivos y cierre formal de E30
+
+### Despliegue y regresión
+
+El responsable confirmó la publicación de v6.0.1 en `main` y su instalación en PRD por fast-forward al commit `7351172f5795a4768e4b2c8e465ec50784ac22a6`. Se verificaron WSL1, Python 3.12.3 y las 72 dependencias fijadas en `constraints.txt`. La regresión productiva completó **161/161 pruebas**. La suite de transformación requirió añadir temporalmente la raíz del repositorio a `PYTHONPATH`. Una comprobación posterior confirmó que la CLI ordinaria funciona sin ese ajuste.
+
+### Extracción histórica de 2023
+
+| Control | Resultado |
+|---|---:|
+| Documentos examinados | 10.488 |
+| DOC | 7.726 |
+| RTF | 2.751 |
+| DOCX descartados | 11 |
+| Rechazos con motivo `NO_PSG_BASAL` | 2.845 (todos los rechazos) |
+| Duplicados | 6 |
+| Registros extraídos y documentos archivados | 7.626 |
+| Fallos de archivado, recorrido y procesamiento | 0 en cada categoría |
+| Duración de extracción | 11.019,99 s |
+| Completitud media | 95,80 % |
+| Completitud mediana | 98,39 % |
+
+Los 10.477 DOC y RTF se concilian como 7.626 extraídos, 2.845 rechazados y 6 duplicados. Los 11 DOCX descartados completan el inventario de 10.488.
+
+### Reauditoría, transformación y carga
+
+| Auditoría | OK | Advertencias | Errores |
+|---|---:|---:|---:|
+| Inicial en v6.0.0 | 12 | 2 | 1 |
+| Reauditoría en v6.0.1 | 13 | 2 | 0 |
+
+Se preservó el CSV original y se verificó su integridad mediante SHA-256. La reauditoría reutilizó ese CSV. No se repitió la extracción ni se volvieron a mover los documentos. Cinco fechas inválidas y una ausente se convirtieron a NULL. Se registraron 53 identificadores ausentes y 59 incidencias de calidad en total.
+
+El CSV de 7.626 registros y 159 columnas produjo un Parquet de 7.626 registros y 158 columnas, con coincidencia exacta de UUID. La carga autorizada en `observatorio-ino-1.clisueno.tbl_psg_prd` se ejecutó en modo `WRITE_APPEND`.
+
+| Recibidos | Omitidos | Enviados | Insertados |
+|---:|---:|---:|---:|
+| 7.626 | 0 | 7.626 | 7.626 |
+
+### Conciliación independiente final
+
+| Control | Resultado |
+|---|---:|
+| Registros totales en BigQuery | 42.566 |
+| UUID únicos | 42.566 |
+| Duplicados globales | 0 |
+| Registros del lote localizados | 7.626/7.626 |
+| UUID del lote ausentes | 0 |
+| Fechas nulas del lote | 6 |
+| Diferencias Parquet–BigQuery en fechas | 0 |
+| Diferencias Parquet–BigQuery en incidencias | 0 |
+
+### Alcance y aceptación formal
+
+La conciliación verificó identidad, recuentos, fechas e incidencias. No constituye una comparación exhaustiva de los 158 campos clínicos. El procesamiento productivo de 2023 se realizó en tres fases independientes: extracción con auditoría, transformación y carga. La continuidad automática ante fechas inválidas se comprobó por separado mediante pruebas integradas con carga simulada.
+
+El 29/11/2026, el responsable aceptó formalmente el cierre de E30 tras la instalación verificada de v6.0.1, la regresión satisfactoria, la carga autorizada y la conciliación del lote completo. La preparación de reversión quedó documentada en la sección 7. La siguiente acción de PT07 es resolver formalmente la PR #12 (E29).
+
+E32 mantiene pendiente la validación operativa del orquestador completo antes de habilitar la programación automática. E33 conserva el seguimiento de las incidencias de calidad.
