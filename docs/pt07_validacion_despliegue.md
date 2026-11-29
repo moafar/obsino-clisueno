@@ -484,17 +484,25 @@ python -m pip check
 
 El archivo `constraints.txt` usa UTF-8, saltos LF y salto final. SHA-256 verificado: `9fd66feaa9a7605232dfce3cc0d451f07b0265bf482dfbfba6d326d7556ad3e4`.
 
+### Evidencias adicionales de preparación comunicadas por el operador
+
+**Ensayo sintético de reversión del entorno virtual.** Se validó el intérprete base `/home/datosino/python312/bin/python3.12` (Python 3.12.3) y se sustituyó el entorno virtual sintético. Un fallo deliberado de instalación interrumpió correctamente el procedimiento. El entorno anterior se restauró con éxito, `pip check` fue satisfactorio y se verificó por SHA-256 la integridad del marcador original. El ensayo acredita la secuencia de reversión en el escenario sintético.
+
+**Conciliación productiva.** Los cuatro CSV principales sumaban 34.940 registros con 34.940 UUID válidos y únicos. Sus UUID coincidieron exactamente con los de BigQuery, con cero duplicados y cero diferencias entre conjuntos. Estos lotes no requieren nuevas inserciones. En el momento de la comprobación no se detectaron procesos locales del pipeline y la cuenta de servicio no veía trabajos `PENDING` ni `RUNNING`. La comparación de UUID no acredita la equivalencia de los valores clínicos. La visibilidad de trabajos se limita a la cuenta de servicio utilizada.
+
+**Respaldo previo al despliegue.** El archivo `/mnt/e/BACKUPS_OBSERVATORIO/clisueno2_pre_v600_20261128_201435.tar.gz` ocupa 92 MB comprimidos. Se verificaron su SHA-256 y su integridad gzip. Incluye Git, staging y logs. El entorno virtual y las credenciales quedaron excluidos. La comprobación recursiva confirmó las ACL NTFS restringidas a `SYSTEM`, `Administradores` y `TERMINAL\Administrador`. La restauración aislada fue satisfactoria, con `git fsck --full` correcto, commit `710460c` y staging y logs sin diferencias respecto a PRD. Este respaldo local no protege frente a un fallo físico del servidor.
+
 ### Requisitos y condiciones de aborto
 
-E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. El cotejo definitivo del esquema está confirmado. WSL1 está aprobado dentro del alcance validado. Para desplegar se requiere preparar la reversión y confirmar autorización de E30, SHA exacto publicado en main, responsables y ventana. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL1, NTFS documental vía DrvFs, LXFS para repositorio, staging y estado, catdoc y versiones del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
+E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. El cotejo definitivo del esquema está confirmado. WSL1 está aprobado dentro del alcance validado. El ensayo sintético de reversión del entorno virtual y la restauración aislada del respaldo fueron satisfactorios. Para desplegar todavía se requiere la autorización de E30, el SHA exacto publicado en main, responsables y ventana confirmados. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL1, NTFS documental vía DrvFs, LXFS para repositorio, staging y estado, catdoc y versiones del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
 
-Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El cotejo exacto comunicado no exige migración. Revalidar el esquema en la ventana autorizada y abortar si hay diferencias. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
+Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El cotejo exacto comunicado no exige migración. Al abrir la ventana autorizada, repetir las comprobaciones de procesos locales, trabajos remotos visibles para la cuenta de servicio, esquema físico y espacio disponible. Abortar si alguna incumple los requisitos de la ventana. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
 
 ### Preparación del candidato y promoción pendiente
 
 1. Fijar y revisar la lista de archivos del candidato, excluyendo logs, datos, credenciales, ADS y el espacio ajeno de `docs/refactoring-proposal.md`.
 2. Vincular el SHA definitivo del candidato con la evidencia de E28. El incremento MAJOR, el marcador visual y el CHANGELOG ya están preparados. Tras autorizar E30, revisar y promover el commit a main mediante el flujo Git establecido. Resolver formalmente PR #12 después de promover.
-3. Verificar el SHA-256 de `constraints.txt` y preparar la reversión con el inventario previo de PRD y el entorno anterior. Conservar el SHA previo de PRD, config local y entorno anterior para reversión. El responsable confirmó `710460c` como SHA instalado antes de v6.0.0. Volver a comprobarlo al abrir la ventana de E30.
+3. Verificar el SHA-256 de `constraints.txt`. Usar el respaldo verificado y el inventario previo de PRD como evidencia de preparación de la reversión. Conservar el SHA previo, la configuración local y el entorno anterior durante el cambio. El responsable confirmó `710460c` como SHA instalado antes de v6.0.0. Volver a comprobarlo al abrir la ventana de E30.
 
 ### Aplicación controlada en PRD, solo en una sesión autorizada
 
