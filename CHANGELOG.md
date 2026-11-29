@@ -1,7 +1,17 @@
+# v6.0.1 — Corrección de la calidad de fechas PSG
+
+**Estado:** candidato PATCH aprobado en `integration/psg-evoluciones`. PRD continúa en v6.0.0 (`9dbaef0`).
+
+- Auditoría y transformación aplican el mismo criterio estricto de calendario. Las fechas de estudio inválidas o ausentes generan una advertencia y llegan a BigQuery como NULL con la incidencia y el valor original. Se conservan el CSV original y los controles técnicos bloqueantes.
+- La corrección mantiene el contrato CSV y Parquet y el esquema físico de BigQuery. [Procedimiento para continuar desde el CSV de 2023](docs/pt07_validacion_despliegue.md#corrección-de-calidad-de-fechas-psg-tras-el-despliegue).
+- La revisión funcional acreditó 161/161 pruebas en DEV, incluidas las regresiones PSG y XPAP y la carga simulada. E29 y E30 siguen abiertas.
+
+---
+
 # v6.0.0 — Contrato PSG tipado y operación recuperable
 
 **Fecha de preparación:** 2026-11-29\
-**Estado:** candidato MAJOR aprobado en `integration/psg-evoluciones`, preparado sobre el último commit publicado `4ce3560`. PRD sigue en **v5.0.1**, rama `main`, commit `710460c`. La promoción y el despliegue corresponden a E30.
+**Estado:** candidato MAJOR aprobado en `integration/psg-evoluciones`, preparado sobre el último commit publicado `4ce3560`. Durante E30 se desplegó **v6.0.0** (`9dbaef0`) en PRD, anteriormente en v5.0.1 (`710460c`). El responsable comunicó 159/159 pruebas satisfactorias.
 
 ## Cambios incluidos
 
@@ -19,7 +29,7 @@
 
 ## Validación y estado
 
-E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes la preparación de la reversión, la autorización y el despliegue. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
+E27 verificó 156 pruebas. E28 completó sus 13 validaciones funcionales en un entorno aislado con 340 documentos únicos, con evidencias consolidadas y limpieza autorizada y verificada. E29 sigue pendiente de la resolución formal de PR #12 después de la promoción. E30 sigue abierta. Quedan pendientes el seguimiento del lote histórico de 2023 y la corrección de calidad de fechas. Los controles previos confirmados y el procedimiento de reversión constan en [PT07](docs/pt07_validacion_despliegue.md).
 
 ## Dependencias y compatibilidad de ejecución
 

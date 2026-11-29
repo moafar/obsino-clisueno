@@ -1,10 +1,10 @@
 # PT07 — Validación, integración y preparación del despliegue PSG
 
-**Candidato aprobado:** v6.0.0 en `integration/psg-evoluciones`. Base de preparación `4ce3560` y candidato ensayado en E30 `653c3e8`. El archivo visual `v6.0.0` coincide con la cabecera de `CHANGELOG.md`. PRD permanece en v5.0.1, rama `main`, commit `710460c`.
+**Candidato aprobado:** PATCH v6.0.1 en `integration/psg-evoluciones`. El marcador visual `v6.0.1` coincide con la cabecera de `CHANGELOG.md`. Base de preparación de v6.0.0: `4ce3560`. Candidato de v6.0.0 ensayado en E30: `653c3e8`. El responsable comunicó que PRD pasó de v5.0.1 (`710460c`) a v6.0.0 (`9dbaef0`) durante E30, con 159/159 pruebas satisfactorias. E30 sigue abierta.
 
-**Seguimiento vigente:** E27 y E28 completadas. E29 en curso, pendiente de resolver formalmente PR #12 tras la promoción. E30 pendiente de despliegue. Progreso global 29/36 (80,56 %) y PT07 2/4.
+**Seguimiento vigente:** E27 y E28 completadas. E29 en curso, pendiente de resolver formalmente PR #12 tras la promoción. E30 sigue abierta tras el despliegue de v6.0.0. El PATCH v6.0.1 está aprobado y su despliegue requiere autorización. Progreso global 29/36 (80,56 %) y PT07 2/4.
 
-**Antecedentes:** la revisión local de PT07 se realizó el 28/11/2026 sobre `5d5388c65a9faf1f5d73b50dcb06517b4bb634c4` más los cambios de PT07. La validación operativa posterior y el cierre de E28 están en [el informe de resultados](e28_resultados_validacion.md). Los comandos de despliegue de la sección 7 siguen siendo un procedimiento futuro.
+**Antecedentes:** la revisión local de PT07 se realizó el 28/11/2026 sobre `5d5388c65a9faf1f5d73b50dcb06517b4bb634c4` más los cambios de PT07. La validación operativa posterior y el cierre de E28 están en [el informe de resultados](e28_resultados_validacion.md). La sección 7 conserva el procedimiento de despliegue y registra el seguimiento posterior.
 
 ## 1. Revisión integral y contratos
 
@@ -434,7 +434,7 @@ Fuera de la lógica PSG aparecen cambios mecánicos de imports en XPAP, DAM, ACT
 
 | Comprobación | Resultado comunicado |
 |---|---|
-| Instalación en PRD | v5.0.1 en `main`, commit `710460c` |
+| Instalación previa al despliegue en PRD | v5.0.1 en `main`, commit `710460c` |
 | Plataforma observada | Windows Server 2019 Standard, build 17763, con WSL1 |
 | Entorno original de PRD | Python 3.12.3, pandas 3.1.1, PyArrow 26.0.1 y `pip check` satisfactorio antes de la prueba aislada |
 | Inventario previo de dependencias | `/home/datosino/clisueno_prd_requirements_pre_v6.txt` |
@@ -494,7 +494,7 @@ El archivo `constraints.txt` usa UTF-8, saltos LF y salto final. SHA-256 verific
 
 ### Requisitos y condiciones de aborto
 
-E28 está cerrada y el marcador v6.0.0 y las rutas disjuntas están aprobados. El cotejo definitivo del esquema está confirmado. WSL1 está aprobado dentro del alcance validado. El ensayo sintético de reversión del entorno virtual y la restauración aislada del respaldo fueron satisfactorios. Para desplegar todavía se requiere la autorización de E30, el SHA exacto publicado en main, responsables y ventana confirmados. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL1, NTFS documental vía DrvFs, LXFS para repositorio, staging y estado, catdoc y versiones del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
+E28 está cerrada. El marcador v6.0.1 y las rutas disjuntas están aprobados. El cotejo definitivo del esquema está confirmado. WSL1 está aprobado dentro del alcance validado. El ensayo sintético de reversión del entorno virtual y la restauración aislada del respaldo fueron satisfactorios. Para desplegar todavía se requiere la autorización de E30, el SHA exacto publicado en main, responsables y ventana confirmados. La resolución formal de PR #12 sigue a la promoción. No habilitar programación E32. Confirmar WSL1, NTFS documental vía DrvFs, LXFS para repositorio, staging y estado, catdoc y versiones del entorno ensayado. La clave PRD se administra localmente fuera de Git con permisos mínimos; no copiar la clave DEV ni incluirla en backups públicos.
 
 Abortar ante árbol Git operativo modificado, SHA no aprobado, esquema distinto, falta de montaje/espacio/permisos, procesos antiguos activos, jobs inciertos sin reconciliar, ausencia de backup/evidencia o cualquier diferencia inexplicada de E28. El cotejo exacto comunicado no exige migración. Al abrir la ventana autorizada, repetir las comprobaciones de procesos locales, trabajos remotos visibles para la cuenta de servicio, esquema físico y espacio disponible. Abortar si alguna incumple los requisitos de la ventana. No ejecutar ALTER, MERGE, DELETE ni TRUNCATE como parte de este procedimiento.
 
@@ -641,7 +641,7 @@ El responsable aprobó **v6.0.0** por las incompatibilidades de PSG con v5.0.1. 
 
 La transición requiere actualizar consumidores y comandos de carga a Parquet, usar las rutas documentales explícitas aprobadas, revalidar el esquema ya cotejado al abrir la ventana y reconciliar trabajos pendientes antes del cambio. Conservar los CSV crudos de 159 campos, XLSX históricos y journals. El UUID documental sigue basado en el MD5 inicial y se conserva el contrato de compatibilidad histórica de v5.0.1. Las ejecuciones antiguas pueden requerir revisión manual antes de reanudarse.
 
-El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.0 es el candidato aprobado y v5.0.1 sigue instalada en PRD.**
+El cambio de nombre del marcador es visual y coincide con la cabecera de `CHANGELOG.md`. **v6.0.1 es el candidato PATCH aprobado y PRD continúa en v6.0.0 (`9dbaef0`).**
 
 ### Ajuste puntual previo a E28 — rutas explícitas
 
@@ -658,3 +658,44 @@ El extractor PSG exige `--input` y `--archive-dest` en modo normal/test, incluso
 No se cambia la reanudación del orquestador: obtiene origen/archivo/montaje del registro original. Los directorios son disjuntos tanto en la CLI independiente como en el orquestador. Staging y logs ordinarios siguen relativos al repositorio; XPAP mantiene sus defaults. Este ajuste no completa E28 ni añade una evolución.
 
 Validación del ajuste: 43 pruebas afectadas satisfactorias (38 de `test_psg_archiving` y 5 de CLI compartida, integración sintética y reanudación/disyunción del orquestador). El protocolo se revisó con bash -n y ast.parse, sin ejecutarlo. No se repitieron las suites de transformación/carga ajenas al ajuste; no se usaron datos reales ni BigQuery.
+
+
+### Corrección de calidad de fechas PSG tras el despliegue
+
+En PRD, v6.0.0 (`9dbaef0`) superó 159/159 pruebas según el responsable. En el lote histórico de 2023 se extrajeron 7.626 registros con cero errores de procesamiento y archivado. La auditoría contó cinco fechas inválidas y una ausente. Los valores inválidos fueron `11-13-2023` (tres filas) y `11-15-2023` (dos filas). El control `Fechas` los contó como advertencia, pero `Tipos YAML` volvió a clasificarlos como error. Por su parte, `pd.to_datetime(..., dayfirst=True, format="mixed")` aceptaba esas cadenas como mes-día-año.
+
+La política aprobada conserva las fechas inválidas y ausentes como NULL con su incidencia en BigQuery. Se mantiene el valor original en el CSV y en `meta_incidencias_calidad`. El analizador compartido aplica el calendario y admite los formatos `AAAA-MM-DD`, `AAAA/MM/DD`, `DD-MM-AAAA`, `DD/MM/AAAA`, `DD-MM-AA` y `DD/MM/AA`, con día o mes de uno o dos dígitos. El rango a medianoche debe ser representable en `timestamp[ns]` del Parquet. No se intenta una interpretación estadounidense ni se deducen fechas del nombre del archivo. Los casos se revisarán en E33.
+
+#### Continuar con el CSV de 2023 ya generado
+
+Tras aprobar e instalar la corrección, localizar por ruta explícita el CSV y el log originales del lote. Conservar ambos y registrar la huella SHA-256 del CSV. Si se desea preservar también el informe inicial, copiar el log a una carpeta de evidencias con nombre distinto y usar esa copia al reauditar. Pasar a la auditoría las mismas raíces de entrada y archivo que se usaron en la extracción de 2023. El auditor genera su informe junto al log y no ejecuta extracción ni archivado.
+
+Desde la raíz del repositorio, definir `PSG_2023_CSV`, `PSG_2023_LOG`, `PSG_2023_SOURCE`, `PSG_2023_ARCHIVE` y `PSG_2023_PARQUET`. El destino Parquet debe ser nuevo, dentro del staging canónico y con nombre `extract_psg_*_transformed.parquet`.
+
+```bash
+(
+set -euo pipefail
+sha256sum -- "$PSG_2023_CSV"
+PYTHONPATH=1_extract .venv/bin/python -m extract_commons.auditoria_psg --input "$PSG_2023_CSV" \
+    --log "$PSG_2023_LOG" --source "$PSG_2023_SOURCE" --archive "$PSG_2023_ARCHIVE"
+)
+```
+
+Revisar el informe antes de transformar. Debe conciliar 7.626 filas y presentar el aviso de cinco fechas inválidas y una ausente, sin errores técnicos bloqueantes.
+
+```bash
+.venv/bin/python 2_transform/main.py --flow psg --input "$PSG_2023_CSV" \
+    --output "$PSG_2023_PARQUET"
+```
+
+Comprobar que CSV y Parquet contienen los mismos 7.626 UUID únicos, la huella del CSV es la registrada y el Parquet conserva cinco `fecha_invalida` y una `fecha_ausente` en filas con fecha NULL, con los valores originales correspondientes. Detenerse si falla la conciliación. Con autorización de carga, usar la CLI con confirmación y su deduplicación por UUID.
+
+```bash
+.venv/bin/python 3_load/main.py --flow psg --input "$PSG_2023_PARQUET"
+```
+
+Conciliar recibidos, omitidos e insertados con el journal y el resultado de carga. Los UUID existentes se omiten, por lo que esta vía no corrige filas ya cargadas. Conservar el CSV crudo, el informe y el journal. No reiniciar la extracción ni lanzar una ejecución nueva o una reanudación que vuelva a recorrer el origen para este lote.
+
+Validación en DEV: 161/161 pruebas satisfactorias (82 de extracción y auditoría, 22 de transformación, 36 de carga y 21 de orquestación e integración), incluidas las regresiones XPAP. Una prueba integrada reproduce las cinco fechas inválidas y la ausencia, verifica que el flujo automático continúa y comprueba los seis NULL y sus incidencias en la carga simulada.
+
+**Versionado aprobado:** PATCH v6.0.1. Corrige una discrepancia de validación y aplica la tolerancia aprobada sin migración de esquema ni cambio del formato del CSV o Parquet. E29 y E30 permanecen abiertas.

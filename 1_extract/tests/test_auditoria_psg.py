@@ -68,6 +68,19 @@ class AuditTest(unittest.TestCase):
         self.assertNotIn(str(self.original), report)
         self.assertNotIn(str(self.archived), report)
 
+    def test_invalid_or_missing_study_date_is_only_a_warning(self):
+        for original, missing, invalid in (("11-13-2023", 0, 1),
+                                           ("11-15-2023", 0, 1), ("", 1, 0)):
+            with self.subTest(original=original):
+                self.row["meta_fecha_estudio"] = original
+                self.write_csv()
+                before = self.csv.read_bytes()
+                state, report = self.audit()
+                self.assertEqual("ADVERTENCIA", state)
+                self.assertIn(f"ADVERTENCIA — Fechas:** Ausentes: {missing}; inválidas: {invalid}.", report)
+                self.assertIn("OK — Tipos YAML:** Valores técnicos inválidos: 0.", report)
+                self.assertEqual(before, self.csv.read_bytes())
+
     def test_missing_archive_and_bad_completeness(self):
         self.archived.unlink()
         self.row["meta_completitud_pct"] = "100"

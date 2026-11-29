@@ -141,6 +141,35 @@ class PSGTransformTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "UUID PSG ausente o inválido"):
             self.transform([invalid])
 
+    def test_study_date_formats_match_audit_and_preserve_original(self):
+        from extract_commons.auditoria_psg import study_date
+
+        valid = ["2023-11-13", "13/11/2023", "13-11-2023",
+                 "2023/11/13", "13/11/23", "13-11-23", "29/02/2024", " 02/01/2023 "]
+        invalid = ["11-13-2023", "11-15-2023", "29/02/2023", "31/04/2023",
+                   "2023-11-13 15:30", "01/01/1500"]
+        absent = ["", "NA", "NaN", " N/A "]
+        values = valid + invalid + absent
+        result = self.transform([source_row(meta_uuid=f"date-{i}", meta_fecha_estudio=value)
+                                 for i, value in enumerate(values)])
+        for i, value in enumerate(values):
+            with self.subTest(value=value):
+                actual = result.iloc[i]
+                if value in valid:
+                    self.assertEqual(pd.Timestamp(study_date(value)), actual["meta_fecha_estudio"])
+                    self.assertTrue(pd.isna(actual["meta_incidencias_calidad"]))
+                else:
+                    if value in invalid:
+                        with self.assertRaises(ValueError):
+                            study_date(value)
+                    else:
+                        self.assertIsNone(study_date(value))
+                    self.assertTrue(pd.isna(actual["meta_fecha_estudio"]))
+                    issues = json.loads(actual["meta_incidencias_calidad"])
+                    self.assertEqual([{"campo": "meta_fecha_estudio", "valor_original": value,
+                                       "error": "fecha_invalida" if value in invalid else "fecha_ausente",
+                                       "accion": "convertido_a_null"}], issues)
+
     def test_missing_id_and_date_are_recorded_without_invented_values(self):
         result = self.transform([
             source_row(pte_id="", meta_fecha_estudio=""),

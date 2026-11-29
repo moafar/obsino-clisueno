@@ -12,6 +12,8 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
+from google.cloud.bigquery import _pandas_helpers
+
 import pandas as pd
 import yaml
 
@@ -42,10 +44,13 @@ class Pt07PipelineTest(unittest.TestCase):
             (code / 'staging').mkdir()
             source, archive = Path(directory) / 'source', Path(directory) / 'archive'
             source.mkdir(); archive.mkdir()
-            text = synthetic_report('rtf')
-            body = ''.join('\\par\n' if ch == '\n' else '\\' + ch if ch in '\\{}'
-                           else f'\\u{ord(ch)}?' if ord(ch) > 127 else ch for ch in text)
-            (source / 'synthetic.rtf').write_text('{\\rtf1\\ansi ' + body + '}', encoding='ascii')
+            dates = ['01/02/2026'] + ['11-13-2023'] * 3 + ['11-15-2023'] * 2 + ['']
+            for index, date in enumerate(dates):
+                text = synthetic_report('rtf').replace('01/02/2026', date, 1)
+                body = ''.join('\\par\n' if ch == '\n' else '\\' + ch if ch in '\\{}'
+                               else f'\\u{ord(ch)}?' if ord(ch) > 127 else ch for ch in text)
+                (source / f'synthetic-{index}.rtf').write_text(
+                        '{\\rtf1\\ansi ' + body + '}' + '\n' * index, encoding='ascii')
             key = code / '3_load/secrets/synthetic.json'
             key.parent.mkdir(); key.write_text('{}')
             contract = code / '0_declarations/psg.yaml'
@@ -85,15 +90,33 @@ class Pt07PipelineTest(unittest.TestCase):
                 record = json.loads(record_path.read_text())
                 before = json.loads(Path(record['paths']['load_state']).read_text())
                 self.assertEqual('UNKNOWN', before['state'])
+                self.assertEqual('ADVERTENCIA', record['audit']['state'])
+                report = Path(record['audit']['report']).read_text()
+                self.assertIn('Ausentes: 1; inválidas: 5.', report)
+                self.assertIn('OK — Tipos YAML:** Valores técnicos inválidos: 0.', report)
                 pipeline.run(resume_id=record['id'])
             final = json.loads(record_path.read_text())
-            self.assertIn(final['state'], ('OK', 'WARNING'))
-            self.assertEqual(1, final['counts']['extracted'])
-            self.assertEqual(1, final['counts']['inserted'])
+            self.assertEqual('WARNING', final['state'])
+            self.assertEqual(len(dates), final['counts']['extracted'])
+            self.assertEqual(len(dates), final['counts']['inserted'])
             self.assertEqual(before['job_id'], final['job_id'])
             self.assertEqual(1, client.load_table_from_dataframe.call_count)
             frame = pd.read_parquet(final['paths']['loaded'])
             self.assertEqual('000123', frame.loc[0, 'pte_id'])
             self.assertEqual(158, len(frame.columns))
-            self.assertFalse((source / 'synthetic.rtf').exists())
-            self.assertEqual(1, len(list(archive.rglob('*.rtf'))))
+            raw = pd.read_csv(final['paths']['csv'], dtype=str, keep_default_na=False)
+            self.assertCountEqual(dates, raw['meta_fecha_estudio'])
+            sent = client.load_table_from_dataframe.call_args.args[0]
+            arrow = _pandas_helpers.dataframe_to_arrow(sent, schema)
+            self.assertEqual(6, arrow.column('meta_fecha_estudio').null_count)
+            observed = []
+            for row in arrow.to_pylist():
+                for issue in json.loads(row['meta_incidencias_calidad'] or '[]'):
+                    if issue['campo'] == 'meta_fecha_estudio':
+                        self.assertIsNone(row['meta_fecha_estudio'])
+                        self.assertEqual('convertido_a_null', issue['accion'])
+                        observed.append((issue['valor_original'], issue['error']))
+            self.assertCountEqual(observed, [(date, 'fecha_invalida' if date else 'fecha_ausente')
+                                             for date in dates[1:]])
+            self.assertFalse(list(source.glob('*.rtf')))
+            self.assertEqual(len(dates), len(list(archive.rglob('*.rtf'))))

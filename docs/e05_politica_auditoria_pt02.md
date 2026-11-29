@@ -4,6 +4,14 @@
 
 **Ámbito:** contrato de decisiones para extracción, auditoría, transformación y carga en el flujo diario. Esta política clasifica fallos técnicos; no interpreta resultados clínicos. La ejecución automática y la recuperación se implementarán en PT06.
 
+## Revisión aprobada durante E30: fecha de estudio
+
+Una fecha inválida o ausente en `meta_fecha_estudio` produce una **advertencia no bloqueante**. La auditoría conserva los recuentos y deja el valor original en el CSV. El control específico de fechas sustituye la comprobación genérica del tipo YAML para este campo. Los demás controles bloqueantes conservan su clasificación.
+
+Auditoría y transformación comparten el mismo analizador de calendario. Se aceptan año al inicio o día al inicio según los formatos documentados en PT07. En transformación, la fecha no válida o ausente pasa a NULL con `fecha_invalida` o `fecha_ausente`, el valor original y la acción `convertido_a_null`. BigQuery conserva el NULL y la incidencia. La revisión de los registros afectados corresponde a E33.
+
+## Matriz original de E05 (antecedente)
+
 | Condición técnica | Comportamiento vigente | Comportamiento objetivo | Clasificación y evolución |
 |---|---|---|---|
 | Documento aislado no identificable como PSG basal o ilegible, incluida conversión de texto fallida | Se omite o cuenta como rechazado; no se genera fila ni se archiva ese documento. | Conservar el original y registrar un único rechazo individual con motivo; continuar con los demás documentos si los contadores concilian. | **Rechazo individual no bloqueante del lote**; detalle por documento en E08 y conciliación por motivo en E12. |

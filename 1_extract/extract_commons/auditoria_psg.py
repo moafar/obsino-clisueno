@@ -7,10 +7,10 @@ import os
 import re
 import time
 from collections import Counter, defaultdict
-from datetime import datetime
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.psg_dates import DATE_ABSENT, study_date
 from scripts.psg_state import psg_lock
 from statistics import mean, median
 
@@ -18,7 +18,7 @@ import yaml
 from extract_commons.directorio_utils import PSG_REJECTION_REASONS
 from src.basal.procesar_basal import COMPLETENESS_FIELDS, _completeness
 
-ABSENT = {"", "N/A", "NA", "NONE", "NULL", "NAN"}
+ABSENT = DATE_ABSENT
 SUMMARY = {"archivos": "num_files", "válidos": "archivos_validos",
            "filas_nuevas": "archivos_registrados", "nuevos_archivados": "archivos_extraidos",
            "duplicados": "archivos_duplicados", "fallos_archivado": "archivos_fallo_archivado",
@@ -31,24 +31,13 @@ def present(value):
     return value is not None and value.strip().upper() not in ABSENT
 
 
-def date_value(value):
-    if not present(value):
-        return None
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d/%m/%y", "%d-%m-%y"):
-        try:
-            return datetime.strptime(value.strip(), fmt).date()
-        except ValueError:
-            pass
-    raise ValueError("Fecha inválida")
-
-
 def typed(value, kind):
     if not present(value):
         return None
     if kind == "string":
         return value
     if kind == "date":
-        return date_value(value)
+        return study_date(value)
     if kind not in {"int", "float"}:
         raise ValueError("Tipo no soportado")
     number = float(value.strip().replace(",", "."))
@@ -259,6 +248,8 @@ def audit_psg(csv_path, log_path, contract_path, source, archive, result=None,
                 for field in COMPLETENESS_FIELDS[fmt]:
                     indicator_counts[fmt][field] += indicator_present(row, field)
             for name, kind in schema.items():
+                if name == "meta_fecha_estudio" and kind == "date":
+                    continue  # La fecha de estudio se valida en su propio control.
                 value = row[name]
                 try:
                     typed(value, kind)
@@ -268,7 +259,7 @@ def audit_psg(csv_path, log_path, contract_path, source, archive, result=None,
                     else:
                         invalid_technical_types[name] += 1
             try:
-                date = date_value(row["meta_fecha_estudio"])
+                date = study_date(row["meta_fecha_estudio"])
                 if date is None:
                     missing_date += 1
                 else:

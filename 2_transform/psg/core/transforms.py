@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from scripts.psg_dates import study_date
+
 
 DATA_TYPES: dict[str, str] = {
     "pte_nombre": "string",
@@ -211,19 +213,24 @@ def _numeric(series: pd.Series, column: str, integer: bool = False,
 
 def _date(series: pd.Series, column: str,
           incidents: list[list[dict[str, str]]]) -> pd.Series:
-    text = series.astype("string").str.strip()
-    missing = text.isna() | text.str.upper().isin({"", "N/A", "NA", "NULL", "NONE"})
-    text = text.mask(missing)
-    parsed = pd.to_datetime(text, errors="coerce", dayfirst=True, format="mixed")
-    for position, is_missing in enumerate(missing.fillna(True).to_numpy(dtype=bool)):
-        if is_missing or pd.isna(parsed.iloc[position]):
+    dates = []
+    for position, value in enumerate(series):
+        original = None if pd.isna(value) else str(value)
+        try:
+            parsed = study_date(original)
+            error = "fecha_ausente"
+        except ValueError:
+            parsed = None
+            error = "fecha_invalida"
+        dates.append(parsed)
+        if parsed is None:
             incidents[position].append({
                 "campo": column,
-                "valor_original": None if pd.isna(series.iloc[position]) else str(series.iloc[position]),
-                "error": "fecha_ausente" if is_missing else "fecha_invalida",
+                "valor_original": original,
+                "error": error,
                 "accion": "convertido_a_null",
             })
-    return parsed
+    return pd.Series(dates, index=series.index, dtype="datetime64[ns]")
 
 
 def _converted_unit(dataframe: pd.DataFrame, part: str,
