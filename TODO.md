@@ -5,7 +5,7 @@
 **Rama de desarrollo:** `integration/psg-evoluciones`\
 **Commit base:** `d11abaf`\
 **Estado:** 29/36 evoluciones completadas (80,56 %): E01–E08, E10–E23, E25–E28 y E34–E36. Quedan seis pendientes, incluida E29 en curso, y una deuda técnica diferida (E24). PT01–PT04 y PT06 están cerrados. PT07 tiene 2/4 evoluciones completadas.
-**Versión candidata aprobada:** PATCH `v6.0.1`. **Versión instalada en PRD:** `v6.0.0` (`9dbaef0`), según el responsable.
+**Versión candidata:** PATCH `v6.0.2` validado localmente. **Versión instalada en PRD:** `v6.0.1` (`7351172`), comprobada el 19/12/2026 por el responsable.
 **Objetivo prioritario:** operación diaria autónoma, fiable, recuperable e idempotente; rendimiento suficiente, no máximo.
 
 ## 1. Contexto y reglas de trabajo
@@ -233,3 +233,7 @@ Añadir una entrada por tarea terminada o bloqueada. Mantener el historial; no s
 | Tras el despliegue | E30 / v6.0.0 (`9dbaef0`) | Corrección de calidad de fechas en DEV | Lote 2023: 7.626 registros, cero errores de procesamiento o archivado. Cinco fechas inválidas y una ausente. Auditoría y transformación comparten el criterio de calendario y conservan NULL e incidencia. Continuación documentada desde el CSV existente. Los registros afectados se revisarán en E33. PATCH v6.0.1 propuesto. Regresiones en DEV: 161/161, con BigQuery simulado. E29 y E30 abiertas. | [PT07](docs/pt07_validacion_despliegue.md#corrección-de-calidad-de-fechas-psg-tras-el-despliegue) |
 
 | Aprobación posterior al despliegue | PATCH v6.0.1 | Candidato aprobado | Corrección de fechas e incremento PATCH aprobados por el responsable. Marcador y CHANGELOG sincronizados. PRD continúa en v6.0.0 (`9dbaef0`). E29 y E30 siguen abiertas. | Aprobación del responsable |
+
+| 2026-12-19 | Hotfix v6.0.2 (colisiones de nombre PSG) | Implementado y validado localmente; PRD pendiente | En PRD v6.0.1, lote octubre: 1.045 filas registradas, 1.041 archivadas inicialmente, cuatro destinos ocupados por contenido diferente. Recuperación controlada con respaldo y cambio de destinos de los cuatro journals; reanudación por ID, conciliación 1.045 extraídos/transformados/insertados, tres ID ausentes. El parche selecciona un alternativo determinista con UUID antes de guardar el journal, no sobrescribe y agrega advertencia de auditoría. 165/165 pruebas sintéticas en Linux/Python 3.12 (86 extracción, 22 transformación, 36 carga simulada, 21 scripts); sin prueba real de BigQuery ni DrvFs. Sin cambio de contrato/dependencias; E29, E30 y restantes evoluciones no se cierran. | `1_extract/extract_commons/archivo_utils.py`, `1_extract/extract_commons/auditoria_psg.py`, `1_extract/tests/test_psg_archiving.py`, `CHANGELOG.md` |
+
+**Pendiente operativo identificado el 19/12/2026:** recuperar la visualización de progreso interactivo del orquestador E25; el extractor ya tiene tqdm habilitado, pero el orquestador redirige stdout/stderr. Mantener logs y recuperación. No incluido en v6.0.2.

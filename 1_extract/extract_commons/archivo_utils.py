@@ -420,29 +420,37 @@ def _same_psg_file(source: Path, destination_name: str, destination_dir_fd: int)
             (origin.st_dev, origin.st_ino) == (target.st_dev, target.st_ino))
 
 
+def _psg_collision_destination(destination: Path, uuid: str) -> Path:
+    if not re.fullmatch(r"[0-9a-f]{32}", uuid):
+        raise RuntimeError("UUID PSG inválido para resolver colisión")
+    return destination.with_name(f"{destination.stem}__{uuid}{destination.suffix}")
+
+
+def _select_psg_destination(source: Path, destination: Path, directory_fd: int,
+                            uuid: str | None) -> Path:
+    """Diferencia destinos regulares ocupados sin reemplazar ni releer documentos."""
+    if uuid is None:
+        return destination  # Sin identidad documental no se autoriza renombrar.
+    try:
+        existing = os.stat(destination.name, dir_fd=directory_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return destination
+    if not stat.S_ISREG(existing.st_mode) or _same_psg_file(source, destination.name, directory_fd):
+        # La ruta no regular y los enlaces preexistentes conservan el control
+        # de no reemplazo; solo un reintento autorizado puede retirar el origen.
+        return destination
+    alternative = _psg_collision_destination(destination, uuid)
+    logging.warning("Colisión de nombre PSG: destino alternativo seleccionado: %s", alternative)
+    # No reemplazar tampoco el alternativo. Si está ocupado, el intento queda
+    # registrado en PREPARED para recuperación/revisión, sin perder el CSV.
+    return alternative
+
+
 def _move_psg_file(archivo: Path, prefix: str, date_str: str | None,
                    archive_root: Path, *, allow_complete_link: bool = False, initial_uuid: str | None = None) -> Path:
     relative_dir = _psg_date_path(date_str)
     destination = Path(archive_root) / relative_dir / f"{prefix}_{archivo.name}"
     journal_path = None
-    if PSG_RECOVERY_DIR is not None:
-        if initial_uuid is None:
-            raise RuntimeError("Falta UUID inicial para el journal documental")
-        directory = Path(PSG_RECOVERY_DIR)
-        directory.mkdir(exist_ok=True)
-        sync_dir(directory.parent)
-        key = hashlib.sha256((str(archivo.resolve()) + initial_uuid).encode()).hexdigest()
-        journal_path = directory / (key + ".json")
-        item = {"source": str(archivo.resolve()), "destination": str(destination),
-                "uuid": initial_uuid, "evidence": file_evidence(archivo), "state": "PREPARED",
-                "log": str(PSG_RECOVERY_LOG)}
-        if journal_path.exists():
-            previous = json.loads(journal_path.read_text())
-            if previous["evidence"] != item["evidence"]:
-                raise RuntimeError("Evidencia documental incompatible")
-        with archivo.open("rb") as stream:
-            os.fsync(stream.fileno())
-        save(journal_path, item)
     try:
         if not re.fullmatch(r"[A-Za-z0-9_]+", prefix):
             raise RuntimeError("Prefijo PSG no válido para archivar")
@@ -454,8 +462,36 @@ def _move_psg_file(archivo: Path, prefix: str, date_str: str | None,
             raise RuntimeError("El documento PSG ya está dentro del destino de archivado")
         if source_stat.st_dev != archive_root.stat().st_dev:
             raise RuntimeError("Origen y destino PSG no están en el mismo dispositivo")
+        destination = archive_root / relative_dir / destination.name
         destination_fd = _open_psg_destination_dir(archive_root, relative_dir)
         try:
+            previous = None
+            if PSG_RECOVERY_DIR is not None:
+                if initial_uuid is None:
+                    raise RuntimeError("Falta UUID inicial para el journal documental")
+                directory = Path(PSG_RECOVERY_DIR)
+                directory.mkdir(exist_ok=True)
+                sync_dir(directory.parent)
+                key = hashlib.sha256((str(archivo.resolve()) + initial_uuid).encode()).hexdigest()
+                journal_path = directory / (key + ".json")
+                if journal_path.exists():
+                    previous = json.loads(journal_path.read_text())
+                    if previous["evidence"] != file_evidence(archivo):
+                        raise RuntimeError("Evidencia documental incompatible")
+                    selected = Path(previous["destination"])
+                    if selected not in (destination, _psg_collision_destination(destination, initial_uuid)):
+                        raise RuntimeError("Destino documental previamente registrado incompatible")
+                    destination = selected
+            if previous is None:
+                destination = _select_psg_destination(archivo, destination, destination_fd,
+                                                      initial_uuid)
+            if journal_path is not None:
+                item = {"source": str(archivo.resolve()), "destination": str(destination),
+                        "uuid": initial_uuid, "evidence": file_evidence(archivo), "state": "PREPARED",
+                        "log": str(PSG_RECOVERY_LOG)}
+                with archivo.open("rb") as stream:
+                    os.fsync(stream.fileno())
+                save(journal_path, item)
             try:
                 _rename_noreplace(archivo, destination, destination_dir_fd=destination_fd)
             except OSError as error:

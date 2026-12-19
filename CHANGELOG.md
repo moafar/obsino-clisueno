@@ -1,3 +1,14 @@
+# v6.0.2 — Archivado PSG con resolución de colisiones de nombre
+
+**Fecha de preparación:** 2026-12-19. **Estado:** PATCH validado localmente con datos sintéticos; despliegue en PRD pendiente.
+
+- Ante un nombre de archivado ocupado por otro archivo regular, se conserva el destino original y se selecciona un nombre alternativo con sufijo `__<meta_uuid>` antes de persistir el journal. La auditoría informa la cantidad recuperada como advertencia no bloqueante.
+- Se conserva la selección persistida para reintentos y recuperación; no se recalcula el MD5 ni se modifica la política existente de duplicados por UUID. No se elude la exclusión, el movimiento sin reemplazo ni las validaciones de evidencia. Un destino alternativo ocupado, una ruta no regular, una colisión concurrente posterior a la selección o un fallo de integridad/permiso requieren revisión.
+- No cambia el contrato CSV/Parquet, el esquema BigQuery, la CLI ni las dependencias. Los journals históricos se mantienen; en PRD se debe verificar que no existan ejecuciones pendientes antes de sincronizar.
+- Validación local: 165/165 pruebas (86 extracción, 22 transformación, 36 carga simulada y 21 scripts), con casos sintéticos de colisión, alternativa ocupada, enlaces, recuperación y auditoría. Linux/Python 3.12, pandas 2.3.3 y PyArrow 23.0.1; no se ensayó directamente DrvFs/WSL1 ni BigQuery real.
+
+---
+
 # v6.0.1 — Corrección de la calidad de fechas PSG
 
 **Estado:** candidato PATCH aprobado en `integration/psg-evoluciones`. PRD continúa en v6.0.0 (`9dbaef0`).

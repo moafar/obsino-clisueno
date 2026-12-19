@@ -491,30 +491,125 @@ class PSGArchivingTest(unittest.TestCase):
         history.assert_called_once_with(self.output)
         self.assertEqual(2, len(self.csv_rows()))
 
-    def test_existing_archive_name_survives_retry(self):
+    def test_existing_archive_name_survives_and_alternative_is_audited(self):
         source = self.source / "synthetic.doc"
-        source.write_bytes(b"synthetic")
+        content = b"synthetic"
+        source.write_bytes(content)
         archive_dir = self.destination / "2026/2026-02"
         archive_dir.mkdir(parents=True)
         existing = archive_dir / "bs_synthetic.doc"
         existing.write_bytes(b"existing")
-        self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
-        self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
-        self.assertEqual(b"synthetic", source.read_bytes())
+        summary = self.root / "extract.json"
+        self.assertEqual(0, self.run_cli(result_json=str(summary)))
+        self.assertFalse(source.exists())
         self.assertEqual(b"existing", existing.read_bytes())
+        uuid = hashlib.md5(content).hexdigest()
+        alternative = archive_dir / f"bs_synthetic__{uuid}.doc"
+        self.assertEqual(content, alternative.read_bytes())
         self.assertEqual(1, len(self.csv_rows()))
+        result = json.loads(summary.read_text())
+        self.assertEqual("ADVERTENCIA", result["audit_state"])
+        self.assertEqual(0, result["counts"]["archivos_fallo_archivado"])
+        self.assertEqual(1, result["counts"]["archivos_extraidos"])
+        self.assertIn("ADVERTENCIA — Colisiones de nombre resueltas",
+                      Path(result["audit"]).read_text())
+        journal = json.loads(next((self.output / ".psg-moves").glob("*.json")).read_text())
+        self.assertEqual("LOGGED", journal["state"])
+        self.assertEqual(str(alternative), journal["destination"])
+        self.assertEqual(0, self.run_cli())
+        self.assertEqual(1, len(self.csv_rows()))
+
+    def test_collision_survives_interrupted_alternative_and_resumes(self):
+        source = self.source / "synthetic.doc"
+        content = b"synthetic"
+        source.write_bytes(content)
+        archive_dir = self.destination / "2026/2026-02"
+        archive_dir.mkdir(parents=True)
+        existing = archive_dir / "bs_synthetic.doc"
+        existing.write_bytes(b"existing")
+        summary = self.root / "extract.json"
+        uuid = hashlib.md5(content).hexdigest()
+        alternative = archive_dir / f"bs_synthetic__{uuid}.doc"
+        with patch.object(archivo_utils, "_rename_noreplace",
+                          side_effect=OSError(errno.EIO, "interrumpido")):
+            self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli(result_json=str(summary)))
+        journal = next((self.output / ".psg-moves").glob("*.json"))
+        prepared = json.loads(journal.read_text())
+        self.assertEqual("PREPARED", prepared["state"])
+        self.assertEqual(str(alternative), prepared["destination"])
+        self.assertTrue(source.exists())
+        self.assertEqual(0, self.run_cli(result_json=str(summary), resume_extraction=True))
+        self.assertEqual(b"existing", existing.read_bytes())
+        self.assertEqual(content, alternative.read_bytes())
+        self.assertFalse(source.exists())
+        self.assertEqual("LOGGED", json.loads(journal.read_text())["state"])
+        self.assertEqual(1, len(self.csv_rows()))
+
+    def test_collision_uses_drvfs_link_fallback(self):
+        source = self.source / "synthetic.doc"
+        content = b"synthetic"
+        source.write_bytes(content)
+        archive_dir = self.destination / "2026/2026-02"
+        archive_dir.mkdir(parents=True)
+        existing = archive_dir / "bs_synthetic.doc"
+        existing.write_bytes(b"existing")
+        with patch.object(archivo_utils, "_rename_noreplace",
+                          side_effect=OSError(errno.ENOSYS, "sin renameat2")):
+            self.assertEqual(0, self.run_cli())
+        self.assertFalse(source.exists())
+        self.assertEqual(b"existing", existing.read_bytes())
+        self.assertEqual(content, (archive_dir /
+                         f"bs_synthetic__{hashlib.md5(content).hexdigest()}.doc").read_bytes())
+        self.assertEqual(1, len(self.csv_rows()))
+
+    def test_alternative_collision_does_not_overwrite(self):
+        source = self.source / "synthetic.doc"
+        content = b"synthetic"
+        source.write_bytes(content)
+        archive_dir = self.destination / "2026/2026-02"
+        archive_dir.mkdir(parents=True)
+        existing = archive_dir / "bs_synthetic.doc"
+        existing.write_bytes(b"existing")
+        alternative = archive_dir / f"bs_synthetic__{hashlib.md5(content).hexdigest()}.doc"
+        alternative.write_bytes(b"other")
+        self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
+        self.assertEqual(content, source.read_bytes())
+        self.assertEqual(b"existing", existing.read_bytes())
+        self.assertEqual(b"other", alternative.read_bytes())
+        self.assertEqual(1, len(self.csv_rows()))
+        journal = json.loads(next((self.output / ".psg-moves").glob("*.json")).read_text())
+        self.assertEqual("PREPARED", journal["state"])
+        self.assertEqual(str(alternative), journal["destination"])
+
+    def test_collision_with_symlink_is_not_redirected(self):
+        source = self.source / "synthetic.doc"
+        source.write_bytes(b"synthetic")
+        archive_dir = self.destination / "2026/2026-02"
+        archive_dir.mkdir(parents=True)
+        outside = self.root / "outside.doc"
+        outside.write_bytes(b"outside")
+        target = archive_dir / "bs_synthetic.doc"
+        target.symlink_to(outside)
+        self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(b"outside", outside.read_bytes())
+        self.assertEqual(b"synthetic", source.read_bytes())
 
     def test_archive_failure_continues_other_documents_and_returns_error(self):
         blocked = self.source / "blocked.doc"
         accepted = self.source / "accepted.doc"
         blocked.write_bytes(b"blocked")
         accepted.write_bytes(b"accepted")
-        archive_dir = self.destination / "2026/2026-02"
-        archive_dir.mkdir(parents=True)
-        (archive_dir / "bs_blocked.doc").write_bytes(b"existing")
-        self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
+        original_rename = archivo_utils._rename_noreplace
+        def fail_blocked(source, destination, **kwargs):
+            if source == blocked:
+                raise PermissionError(errno.EACCES, "synthetic")
+            return original_rename(source, destination, **kwargs)
+        with patch.object(archivo_utils, "_rename_noreplace", side_effect=fail_blocked):
+            self.assertEqual(extract_main.EXIT_PROCESS, self.run_cli())
         self.assertTrue(blocked.exists())
         self.assertFalse(accepted.exists())
+        archive_dir = self.destination / "2026/2026-02"
         self.assertTrue((archive_dir / "bs_accepted.doc").exists())
         self.assertEqual(2, len(self.csv_rows()))
 

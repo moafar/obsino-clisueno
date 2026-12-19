@@ -378,6 +378,16 @@ def audit_psg(csv_path, log_path, contract_path, source, archive, result=None,
               "Sin filas nuevas." if empty_batch else "Sin filas auditables.")
     check("Traslados registrados", status(sum(map(len, moves.values())) == archived + retried),
           f"Log: {sum(map(len,moves.values()))}; esperados: {archived+retried}.")
+    collisions = sum(
+        bool(re.fullmatch(re.escape("bs_" + Path(origin).stem)
+                          + r"__[0-9a-f]{32}" + re.escape(Path(origin).suffix),
+                          Path(target).name))
+        for origin, targets in moves.items() for target in targets
+    )
+    if collisions:
+        check("Colisiones de nombre resueltas", "ADVERTENCIA",
+              f"Documentos archivados con destino alternativo: {collisions}. Sin sobrescritura.")
+
     check("Duplicados registrados", "OK" if len(duplicates) == duplicate_count else "ADVERTENCIA",
           f"Log: {len(duplicates)}; contador: {duplicate_count}. No se consultan CSV anteriores.")
     duplicate_matches = duplicate_unverified = 0
