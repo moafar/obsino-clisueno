@@ -17,7 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
-El candidato MINOR **v6.1.0**, aprobado para preparación en la rama `feature/psg-operacion-diaria-e32` el 20/12/2026, introduce operación diaria y bitácora sin cambios de contrato, esquema o dependencias. PRD permanece en **v6.0.2** (`8af452087acc40dab3446af165ea3949d37d03ad`, verificado el 19/12/2026); E32 sigue abierta hasta validar operación desatendida y alertas. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md) y el [diseño y operación E32](docs/e32_operacion_diaria_psg.md).
+**v6.1.0** está desplegada en PRD (`9ab77ec62b8679f51fddeab9a400ab20f9de3df5`); el operador confirmó la habilitación de la tarea diaria a las 03:00 Colombia desde el 21/12/2026. E32 sigue abierta. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md) y el [diseño y operación E32](docs/e32_operacion_diaria_psg.md). **v6.2.0**, aprobada para promoción a `main` mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16) y pendiente de despliegue, añade la réplica opcional de auditoría hacia PostgreSQL descrita en [E32 — auditoría PostgreSQL](docs/e32_auditoria_postgres.md); requiere configuración explícita y autorización de despliegue.
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 
