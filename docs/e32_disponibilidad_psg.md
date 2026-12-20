@@ -1,6 +1,6 @@
 # E32 — Disponibilidad de estudios PSG en Monitor Obsino
 
-**Estado:** consulta, persistencia inicial y visualización implantadas el 20/12/2026 según evidencia del operador. Refresco automático implementado en `feature/psg-daily-availability`, código `7e9d2e020bf9345020391f79112ddde6cb9578da` validado en DEV y WSL1, MINOR v6.3.0 autorizada para preparación. Pendiente promoción, despliegue y activación. E32 permanece abierta; main/PRD v6.2.0.
+**Estado:** MINOR v6.3.0 promovida mediante [PR #17](https://github.com/moafar/obsino-clisueno/pull/17), desplegada y activada con autorización el 20/12/2026 en TERMINAL/WSL1 (`b1e0fac98498d3625aa1ec01058427ad1a8d4387`). Consulta manual real conciliada en PostgreSQL: 30 días, 335 estudios, seis ceros. Pendiente primera invocación diaria automática y comprobación de renovación en Metabase. E32 permanece abierta (31/36).
 
 ## Contrato de disponibilidad
 
@@ -12,7 +12,7 @@
 - Metabase: Monitor Obsino, pestaña Carga diaria, pregunta Estado diario de ETL incluye PSG a partir del 21/12/2026, límite 04:00 Colombia provisional y estados 0 sin registro, 1 fallida, 2 pendiente, 3 exitosa, 4 advertencias, 5 omitida por bloqueo. La ausencia de registro no prueba que una ejecución no haya ocurrido.
 - Pregunta Registros guardados últimos 30 días conserva los otros ocho pipelines; para PSG usa la fotografía con MAX(consultado_en) y fecha_estudio, mostrando NULL si no se consultó la fecha y 0 solo para cero confirmado. ETL es un filtro de texto de valor único.
 
-## Refresco automático (candidato DEV)
+## Refresco automático
 
 `scripts/psg_availability.py` consulta BigQuery en modo lectura con la credencial declarada en el YAML, sin caché, dejando intactos documentos y tablas clínicas. La operación es opt-in: parámetro booleano adicional `"availability_enabled": true` dentro del archivo privado `.env.psg-audit.json`. Si falta o es false, se conserva exactamente la operación v6.2.0; no se consulta BigQuery. La tabla de disponibilidad solo corresponde al destino canónico productivo completo: un destino diferente o una invocación con tabla de prueba no puede actualizarla.
 
@@ -28,7 +28,7 @@ Se conserva un intento JSON sin secretos ni datos clínicos en `logs/psg_daily/p
 
 No dispara cargas ni reintenta audit.load_control; devuelve 0 solo en OK. La CLI existente de auditoría SQL sigue sin consultar BigQuery.
 
-## Preparación productiva y activación pendiente
+## Permisos y preparación productiva
 
 El responsable autorizó y el operador ejecutó los siguientes permisos mínimos sobre la nueva tabla, sin ampliar derechos sobre audit.load_control:
 
@@ -38,7 +38,7 @@ GRANT UPDATE (registros_disponibles, consultado_en)
     ON audit.psg_daily_availability TO obsino_psg_audit;
 ```
 
-Permisos efectivos comunicados: SELECT e INSERT verdaderos, UPDATE de registros_disponibles y consultado_en verdaderos, UPDATE de fecha_estudio y DELETE falsos; COMMIT confirmado. El operador actualizó README_server.md y CHANGELOG_server.md. Pruebas de consulta real BigQuery y escritura con ROLLBACK completadas como se detalla a continuación. Mantener el parámetro desactivado hasta autorización explícita de despliegue. Una vez activado, comprobar 30 filas de la misma marca temporal, conciliación con BigQuery y gráfico Metabase; comprobar que una incidencia no repite las cargas y no reemplaza el último conjunto válido. No cerrar E32 hasta satisfacer sus otros criterios: operación diaria real, recuperación, ejecución omitida y alertas.
+Permisos efectivos comunicados: SELECT e INSERT verdaderos, UPDATE de registros_disponibles y consultado_en verdaderos, UPDATE de fecha_estudio y DELETE falsos; COMMIT confirmado. El operador actualizó README_server.md y CHANGELOG_server.md. Pruebas de consulta real BigQuery y escritura con ROLLBACK completadas como se detalla a continuación. La activación requiere autorización explícita después del despliegue; se completó el 20/12/2026 como se detalla más abajo. En operación, comprobar 30 filas de la misma marca temporal, conciliación con BigQuery y gráfico Metabase; comprobar que una incidencia no repite las cargas y no reemplaza el último conjunto válido. No cerrar E32 hasta satisfacer sus otros criterios: operación diaria real, recuperación, ejecución omitida y alertas.
 
 ## Evidencia local — 20/12/2026
 
@@ -55,3 +55,11 @@ Evidencia comunicada por el operador sobre el commit funcional `7e9d2e020bf93450
 - TERMINAL WSL1: clon aislado del commit validado. Con el entorno Python productivo existente, bajo bloqueo local de auditoría, consulta BigQuery real, 30 días y 335 estudios, `2026-12-20T19:36:06.141068+00:00`. Túnel estricto y passfile productivo, `write_snapshot` ejecutado dos veces dentro de transacción externa `force_rollback=True`, igualdad exacta de la tabla anterior y posterior comprobada. Ensayo sin carga clínica ni modificación persistente de la fotografía.
 - El operador conservó la salida comunicada en `evidencias/psg-availability-smoke-20261220.txt`, comprobó existencia del archivo y retiró solo el clon temporal. No se copiaron credenciales. No se repitió la prueba Windows sin sesión del mecanismo de v6.2.0, dado que no cambian ni disparador ni canal; sigue pendiente comprobar la invocación diaria automática real del nuevo módulo.
 - MINOR v6.3.0 autorizada para preparación por añadir una capacidad compatible y deshabilitada por defecto. Esta preparación documental y de marcador no cambia el código ensayado. No se incrementa el progreso de E32 (31/36). Promoción, despliegue, activación y primera ejecución productiva requieren validaciones independientes.
+
+
+## Promoción, despliegue y primera actualización manual real — 20/12/2026
+
+- Promoción autorizada mediante [PR #17](https://github.com/moafar/obsino-clisueno/pull/17); `main` verificada con árbol idéntico al candidato preparado `d5d8af86684ee6fcdd6585968c8ee9f9e1b0ca73` y marcador v6.3.0. Despliegue autorizado por fast-forward bajo bloqueo PSG hasta `b1e0fac98498d3625aa1ec01058427ad1a8d4387`.
+- El operador confirmó `pip check` sin conflictos, marcador correcto y 78/78 pruebas de scripts (31,840 s); sin dependencias nuevas ni cambio de tarea Windows. Activación autorizada y verificada de `availability_enabled=true` en configuración local, permisos 0600 conservados y destino canónico validado.
+- CLI manual comunicada por el operador: `PSG AVAILABILITY OK: dias=30; registros=335; error=`. Consulta SQL independiente en mineriaino a MAX(consultado_en): 2026-12-20 14:48:05.972715-05 (19:48:05.972715 UTC), 20/11–19/12/2026, 30 fechas, 335 estudios y seis ceros. Primera fotografía productiva de la CLI confirmada, no una carga clínica ni una fila de auditoría de ejecución.
+- Pendiente la primera ejecución programada (21/12/2026, 03:00 Colombia), comprobación de la réplica de auditoría, nueva fotografía automática, renovación en Metabase, recuperación y ejecuciones omitidas. E32 sigue abierta; alertas diferidas.
