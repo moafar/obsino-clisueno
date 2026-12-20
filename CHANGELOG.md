@@ -1,6 +1,6 @@
 # v6.1.0 — Operación diaria PSG y registro de eventos
 
-**Fecha de preparación:** 2026-12-20. **Estado:** candidato MINOR aprobado para preparación, en `feature/psg-operacion-diaria-e32`; pendiente promoción y despliegue. PRD permanece en v6.0.2.
+**Fecha de preparación y promoción:** 2026-12-20. **Estado:** MINOR promovida a `main` mediante [PR #15](https://github.com/moafar/obsino-clisueno/pull/15), commit de fusión `cb945ba5c664bebe7e379b955c010d2464823607`, verificado en GitHub. PRD permanece en v6.0.2; despliegue y habilitación de la tarea pendientes de autorización expresa. No se creó etiqueta ni release.
 
 - Añade `scripts/run_psg_daily.py`: selección del mes anterior y actual según America/Bogota, exclusión compartida con tareas manuales y reanudación conservadora de lotes automáticos con identidad reservada. Máximo tres reanudaciones por lote y esperas de 5, 15 y 30 minutos. No reintenta indiscriminadamente errores de integridad; no reemplaza datos ni artefactos.
 - Añade bitácora diaria persistente y atómica en `logs/psg_daily/`, excluida de Git, con estado, recuentos, job_id, tiempos, versión, eventos de recuperación y motivos codificados; conserva los logs por lote existentes. Añade parámetro compatible `--execution-id` al orquestador PSG.
