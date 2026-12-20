@@ -1,6 +1,6 @@
 # E32 — Auditoría centralizada de la operación PSG
 
-**Estado:** MINOR v6.2.0 preparada en `feature/psg-audit-postgres` desde `8f52693b7439c60534dec7e9d9f74878e77e3559` (main v6.1.0), y aprobada para promoción mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16) el 20/12/2026. Implementación de referencia `5979172c017f05cd4d02e556e10341bc907f6789`, validada en DEV, WSL1 y prueba desatendida según evidencia posterior. Pendiente autorización de despliegue. E32 permanece abierta.
+**Estado:** MINOR v6.2.0 promovida a `main` mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16), commit de fusión `83ce0fd73703fb2490cd7401c962e9433d540e78`, y desplegada el 20/12/2026 en TERMINAL/WSL1 con autorización. Implementación de referencia `5979172c017f05cd4d02e556e10341bc907f6789`, validada en DEV, WSL1 y prueba desatendida según evidencia posterior. Auditoría productiva configurada y conexión verificada; primera fila real pendiente. E32 permanece abierta.
 
 ## Infraestructura acreditada por el operador
 
@@ -94,3 +94,15 @@ Evidencias comunicadas por el operador sobre el commit de implementación `59791
 - Programador: LastRunTime 20/12/2026 11:58:58 Colombia, LastTaskResult 0, NumberOfMissedRuns 0. JSON creado por el módulo: started_at `2026-12-20T16:58:59.827882+00:00`, state `OK`, finished_at `2026-12-20T16:59:01.302339+00:00` (1,474457 s). Confirma túnel y autenticación en PostgreSQL sin sesión Windows iniciada según evidencia comunicada por el operador; no confirma auditoría integral de una ejecución clínica real.
 - El operador confirmó retirada de tarea temporal, copia verificada del JSON a `evidencias/psg-audit-smoke-20261220.json` y eliminación del directorio temporal, incluida la credencial. Sin modificar código, entorno Python ni tarea productiva.
 - Promoción v6.2.0 a main autorizada por el responsable mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16). No se repite la regresión por estas actualizaciones exclusivamente documentales. Antes de desplegar: autorización independiente, verificación SHA, instalación de dependencias de auditoría con constraints, configuración y passfile local, y comprobación de primera ejecución productiva y su registro central. No cerrar E32.
+
+## Despliegue y activación productivos — 20/12/2026
+
+Evidencias comunicadas por el operador (sin inspección directa del servidor ni de PostgreSQL en esta revisión):
+
+- Autorización independiente de despliegue y activación. Bloqueo global disponible; fast-forward protegido de `9ab77ec62b8679f51fddeab9a400ab20f9de3df5` a `83ce0fd73703fb2490cd7401c962e9433d540e78` en `~/obsino/clisueno2`, marcador v6.2.0. Instalación de Psycopg y psycopg-binary 3.3.6 bajo constraints en el entorno virtual existente; `pip check` sin dependencias rotas.
+- Regresión específica PRD: 64/64 pruebas de scripts, 33,211 s. No se repitieron las otras suites DEV (208/208 en conjunto), ni se procesaron documentos clínicos durante el despliegue.
+- Passfile productivo creado fuera del repositorio con permisos 0600. Configuración opt-in `.env.psg-audit.json` ignorada por Git y activada después de verificar autenticación mediante el módulo real. No se versionaron credenciales.
+- La ejecución independiente `.venv/bin/python -m scripts.psg_postgres_audit` devolvió `PSG AUDIT OK: SQL=0; errores=0`. No se acredita persistencia de una invocación real: no había bitácoras productivas finalizadas pendientes de réplica.
+- Programador `OBSINO-PSG-Diario`: próxima ejecución 21/12/2026 03:00 Colombia; LastRunTime 30/11/1999 00:00 y LastTaskResult 267011 (todavía no ejecutada). Sin cambio de horario ni de tarea.
+
+Criterio pendiente de validación: conciliar el resultado de la primera ejecución programada con el JSON diario finalizado, su comprobante de envío y exactamente una fila de `clisueno_psg_daily` en `obsino.audit.load_control`, comparando ID, hash, estado, tiempos y recuentos según el contrato. No forzar una nueva carga para obtener evidencia. E32 continúa abierta (31/36); pendientes de monitor, disparos omitidos, recuperación operativa, alertas y política SSH específica diferida.
