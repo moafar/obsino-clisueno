@@ -35,3 +35,4 @@ test_files_global_copy/
 # Keep service-account JSONs untracked in any layer
 **/secrets/*.json
 !**/secrets/.gitkeep
+/logs/psg_daily/

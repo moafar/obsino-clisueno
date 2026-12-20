@@ -17,7 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
-El candidato PATCH **v6.0.2** se identifica con el marcador visual `v6.0.2` y resuelve colisiones de nombre PSG con destinos alternativos deterministas. El 19/12/2026 se verificó **v6.0.1** (`7351172`) en el servidor de PRD y se completó el lote de octubre; el despliegue de v6.0.2 está pendiente de comprobación. Consulta las [incompatibilidades y la transición](CHANGELOG.md) y el [seguimiento de E30](docs/pt07_validacion_despliegue.md).
+El candidato MINOR **v6.1.0**, aprobado para preparación en la rama `feature/psg-operacion-diaria-e32` el 20/12/2026, introduce operación diaria y bitácora sin cambios de contrato, esquema o dependencias. PRD permanece en **v6.0.2** (`8af452087acc40dab3446af165ea3949d37d03ad`, verificado el 19/12/2026); E32 sigue abierta hasta validar operación desatendida y alertas. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md) y el [diseño y operación E32](docs/e32_operacion_diaria_psg.md).
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 
@@ -103,7 +103,7 @@ Referencia de detalle:
 
 ## Flujo operativo end-to-end
 
-PSG diario usa `scripts/run_psg.py`, que incluye la auditoría dentro de extracción, enlaza rutas explícitas y conserva un registro JSON por ejecución. La ejecución manual por capas sigue disponible:
+La orquestación PSG por lote usa `scripts/run_psg.py`, que incluye la auditoría dentro de extracción, enlaza rutas explícitas y conserva un registro JSON por ejecución. El supervisor diario `scripts/run_psg_daily.py` selecciona mes anterior/actual, mantiene la exclusión y reanuda lotes propios cuando existe evidencia segura. Su bitácora se guarda en `logs/psg_daily/`. El instalador Windows registra la tarea deshabilitada; habilitarla requiere autorización y validación del entorno. Véase [E32](docs/e32_operacion_diaria_psg.md). La ejecución manual por capas sigue disponible:
 
 1. Ejecutar `1_extract` para generar dataset base en `staging/` con nombre `extract_<flow>_YYYY-MM-DD_HH-MM.csv`.
 
