@@ -1,6 +1,6 @@
 # E32 — Disponibilidad de estudios PSG en Monitor Obsino
 
-**Estado:** consulta, persistencia inicial y visualización implantadas el 20/12/2026 según evidencia del operador. Refresco automático desarrollado localmente, no publicado ni desplegado. E32 abierta; marcador vigente v6.2.0.
+**Estado:** consulta, persistencia inicial y visualización implantadas el 20/12/2026 según evidencia del operador. Refresco automático implementado en `feature/psg-daily-availability`, código `7e9d2e020bf9345020391f79112ddde6cb9578da` validado en DEV y WSL1, MINOR v6.3.0 autorizada para preparación. Pendiente promoción, despliegue y activación. E32 permanece abierta; main/PRD v6.2.0.
 
 ## Contrato de disponibilidad
 
@@ -28,9 +28,9 @@ Se conserva un intento JSON sin secretos ni datos clínicos en `logs/psg_daily/p
 
 No dispara cargas ni reintenta audit.load_control; devuelve 0 solo en OK. La CLI existente de auditoría SQL sigue sin consultar BigQuery.
 
-## Preparación productiva pendiente (no ejecutada)
+## Preparación productiva y activación pendiente
 
-Tras probar y publicar el candidato, conceder al rol dedicado ya existente permisos mínimos sobre la nueva tabla, sin ampliar sus derechos sobre audit.load_control:
+El responsable autorizó y el operador ejecutó los siguientes permisos mínimos sobre la nueva tabla, sin ampliar derechos sobre audit.load_control:
 
 ```sql
 GRANT SELECT, INSERT ON audit.psg_daily_availability TO obsino_psg_audit;
@@ -38,10 +38,20 @@ GRANT UPDATE (registros_disponibles, consultado_en)
     ON audit.psg_daily_availability TO obsino_psg_audit;
 ```
 
-Verificar permisos reales y prueba aislada de PostgreSQL con ROLLBACK; no insertar datos de ensayo persistentes en PRD. Registrar cualquier cambio autorizado en README_server.md y CHANGELOG_server.md. Validar SQL real BigQuery con credencial autorizada de solo lectura y en ventana controlada. Mantener el parámetro desactivado hasta autorización explícita de despliegue. Una vez activado, comprobar 30 filas de la misma marca temporal, conciliación con BigQuery y gráfico Metabase; comprobar que una incidencia no repite las cargas y no reemplaza el último conjunto válido. No cerrar E32 hasta satisfacer sus otros criterios: operación diaria real, recuperación, ejecución omitida y alertas.
+Permisos efectivos comunicados: SELECT e INSERT verdaderos, UPDATE de registros_disponibles y consultado_en verdaderos, UPDATE de fecha_estudio y DELETE falsos; COMMIT confirmado. El operador actualizó README_server.md y CHANGELOG_server.md. Pruebas de consulta real BigQuery y escritura con ROLLBACK completadas como se detalla a continuación. Mantener el parámetro desactivado hasta autorización explícita de despliegue. Una vez activado, comprobar 30 filas de la misma marca temporal, conciliación con BigQuery y gráfico Metabase; comprobar que una incidencia no repite las cargas y no reemplaza el último conjunto válido. No cerrar E32 hasta satisfacer sus otros criterios: operación diaria real, recuperación, ejecución omitida y alertas.
 
 ## Evidencia local — 20/12/2026
 
 - Desarrollo aislado sobre archivos seleccionados de main `6fb8396f6e10ee3e78d8013d3e6d0e59dd129868` verificados por SHA de blob. No se creó commit, rama remota, etiqueta ni versión.
 - 14/14 nuevas pruebas sintéticas: validación de ventana (zona Colombia), recuentos y marcas temporales, configuración compatible/deshabilitada, consulta de lectura simulada sin caché, UPSERT y conciliación transaccionales simulados, protección frente a fotografía anterior y reenvío, fallo de consulta/SQL, exclusión y aislamiento del resultado diario.
 - Regresión afectada: 21/21 auditoría PostgreSQL, 20/20 supervisor diario, 3/3 bloqueo/estado; total 58/58. No se ejecutó el resto de la suite del orquestador ni la regresión de las capas porque no están disponibles todas sus dependencias (PyArrow, BigQuery y Psycopg). Los clientes se simularon deliberadamente; no hay evidencia de SQL real para el nuevo código en este entorno. Pendiente regresión completa en el worktree DEV real, prueba del módulo con conexiones controladas y autorización independiente de versión, promoción y despliegue.
+
+## Validación integral, real y preparación v6.3.0 — 20/12/2026
+
+Evidencia comunicada por el operador sobre el commit funcional `7e9d2e020bf9345020391f79112ddde6cb9578da`:
+
+- Worktree DEV aislado, reutilización sin cambios del entorno Python ya validado, `pip check` sin dependencias rotas. 86/86 extracción (2,863 s), 22/22 transformación (11,272 s), 36/36 carga (7,862 s), 78/78 scripts (6,328 s): **222/222 pruebas**. Avisos de UUID repetidos esperados.
+- DEV: consulta real de solo lectura mediante `query_bigquery`, credencial del repositorio original, 30 días, 335 estudios, marca temporal `2026-12-20T19:26:34.501746+00:00`. PostgreSQL local DEV: tabla creada dentro de transacción externa con datos sintéticos, escritura y repetición verificadas, conciliación 30 días/435 estudios, protección frente a fotografía anterior y ROLLBACK confirmado mediante inexistencia posterior de la tabla de ensayo.
+- TERMINAL WSL1: clon aislado del commit validado. Con el entorno Python productivo existente, bajo bloqueo local de auditoría, consulta BigQuery real, 30 días y 335 estudios, `2026-12-20T19:36:06.141068+00:00`. Túnel estricto y passfile productivo, `write_snapshot` ejecutado dos veces dentro de transacción externa `force_rollback=True`, igualdad exacta de la tabla anterior y posterior comprobada. Ensayo sin carga clínica ni modificación persistente de la fotografía.
+- El operador conservó la salida comunicada en `evidencias/psg-availability-smoke-20261220.txt`, comprobó existencia del archivo y retiró solo el clon temporal. No se copiaron credenciales. No se repitió la prueba Windows sin sesión del mecanismo de v6.2.0, dado que no cambian ni disparador ni canal; sigue pendiente comprobar la invocación diaria automática real del nuevo módulo.
+- MINOR v6.3.0 autorizada para preparación por añadir una capacidad compatible y deshabilitada por defecto. Esta preparación documental y de marcador no cambia el código ensayado. No se incrementa el progreso de E32 (31/36). Promoción, despliegue, activación y primera ejecución productiva requieren validaciones independientes.

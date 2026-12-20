@@ -1,3 +1,15 @@
+# v6.3.0 — Disponibilidad diaria de estudios PSG (E32)
+
+**Fecha de preparación:** 2026-12-20. **Estado:** MINOR autorizada para preparación en `feature/psg-daily-availability` sobre el código validado `7e9d2e020bf9345020391f79112ddde6cb9578da`. Pendiente autorización de promoción y despliegue; main y PRD conservan v6.2.0. No se ha creado etiqueta ni release.
+
+- Añade `scripts/psg_availability.py`: consulta BigQuery de los 30 días completos anteriores según America/Bogota, incluidos ceros confirmados, con marca temporal de consulta y UPSERT atómico conciliado en `obsino.audit.psg_daily_availability`. No representa nuevas inserciones del ETL; no modifica datos clínicos ni `audit.load_control`.
+- Refresco posterior a OK, EMPTY y WARNING, independiente del resultado del supervisor y de la auditoría. CLI manual sin repetir cargas. Conserva la última fotografía válida ante fallo y no sobrescribe una más reciente. Opt-in `availability_enabled=true` en el archivo de configuración local existente; no requiere nuevos paquetes, credenciales ni cambios del programador Windows.
+- Monitor Obsino adaptado y fotografía inicial conciliada por el operador: 30 días, 335 estudios, seis ceros; PostgreSQL y Metabase verificados. Permisos limitados de escritura concedidos y documentados en mineriaino (SELECT, INSERT, UPDATE de recuento y timestamp, sin UPDATE de fecha ni DELETE).
+- Evidencias del candidato comunicadas por el operador: DEV `pip check` OK y 222/222 pruebas (86 extracción, 22 transformación, 36 carga, 78 scripts); BigQuery real 20/12 19:26:34.501746 UTC, 30 días y 335 estudios; PostgreSQL local DEV con datos sintéticos, inserción, idempotencia, conciliación y protección contra fotografía anterior, ROLLBACK verificado. TERMINAL/WSL1 aislado: consulta real BigQuery 19:36:06.141068 UTC, 30 días y 335 estudios; módulo real con túnel y passfile productivos, dos escrituras dentro de transacción revertida y tabla intacta verificada. Evidencia conservada por el operador y clon temporal eliminado. No se repitió la prueba desatendida ya acreditada para v6.2.0; el nuevo refresco aún no se ha ejecutado por la tarea productiva.
+- E32 permanece abierta (31/36). Validar la primera ejecución programada, la réplica y renovación efectiva de la fotografía en Metabase, además de recuperación, ejecuciones omitidas y alertas diferidas. [Diseño y evidencias](docs/e32_disponibilidad_psg.md).
+
+---
+
 # v6.2.0 — Auditoría centralizada PostgreSQL (E32)
 
 **Fecha de preparación, promoción y despliegue:** 2026-12-20. **Estado:** MINOR promovida a `main` mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16) y desplegada con autorización en PRD por fast-forward al commit de fusión `83ce0fd73703fb2490cd7401c962e9433d540e78`, desde el desarrollo `5979172c017f05cd4d02e556e10341bc907f6789`. No se ha creado etiqueta ni release.

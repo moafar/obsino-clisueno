@@ -17,7 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
-**v6.2.0** está desplegada en PRD (`83ce0fd73703fb2490cd7401c962e9433d540e78`) desde el 20/12/2026, tras la fusión de [PR #16](https://github.com/moafar/obsino-clisueno/pull/16). La réplica de auditoría hacia PostgreSQL está configurada y su conexión verificada; la primera ejecución diaria productiva está prevista para el 21/12/2026 a las 03:00 Colombia, sin ejecución ni fila central real verificadas todavía. E32 sigue abierta. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md), el [diseño y operación E32](docs/e32_operacion_diaria_psg.md) y [E32 — auditoría PostgreSQL](docs/e32_auditoria_postgres.md).
+**v6.2.0** está desplegada en PRD (`83ce0fd73703fb2490cd7401c962e9433d540e78`) desde el 20/12/2026, tras la fusión de [PR #16](https://github.com/moafar/obsino-clisueno/pull/16). La réplica de auditoría hacia PostgreSQL está configurada y su conexión verificada; la primera ejecución diaria productiva está prevista para el 21/12/2026 a las 03:00 Colombia, sin ejecución ni fila central real verificadas todavía. E32 sigue abierta. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md), el [diseño y operación E32](docs/e32_operacion_diaria_psg.md) y [E32 — auditoría PostgreSQL](docs/e32_auditoria_postgres.md). **Candidato v6.3.0** preparado para promoción independiente: refresco opt-in de [disponibilidad PSG](docs/e32_disponibilidad_psg.md) validado en DEV y WSL1, pendiente de promoción a main y despliegue.
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 
