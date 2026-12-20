@@ -1,4 +1,4 @@
-# E32 — Operación diaria desatendida PSG (desarrollo inicial)
+# E32 — Operación diaria desatendida PSG (candidato v6.1.0)
 
 **Decisiones del 20/12/2026:** disparador diario a las 03:00 de Colombia (incluidos fines de semana), mes anterior y mes actual; los meses más antiguos se revisan manualmente. Registro local de todas las invocaciones; correo de incidencias pendiente de una segunda fase. No se habilita producción con esta entrega.
 
@@ -35,7 +35,7 @@ El control de estabilidad comprueba .doc/.rtf con modificaciones de menos de 120
 
 Validar en Windows Server 2019 el nombre de la distribución (`wsl.exe --list`), usuario Linux, cuenta Windows propietaria de la distribución y soporte de `-d`, `-u`, `--exec` en la versión instalada (`wsl.exe --help`). La hora local Windows debe corresponder a SA Pacific Standard Time; el registro se niega si no coincide. No cambiar la zona horaria automáticamente.
 
-Desde PowerShell, con una copia local del script de registro, suministrar parámetros explícitos `Distribution`, `LinuxUser`, `WindowsUser`, `RepoRoot`, `InputRoot`, `ArchiveDest`, `Mount`, `TableId` y un TaskName exclusivo de DEV. La contraseña de la cuenta Windows se solicita localmente; no se comparte por chat ni Git. Comprobar que la cuenta dispone del permiso de inicio como tarea por lotes y puede iniciar WSL sin sesión abierta. Primero registrar deshabilitada y verificar acción, trigger y permisos. Usar datos sintéticos, rutas aisladas, staging del repositorio DEV y destino de prueba. Habilitar y ejecutar únicamente tras validación y autorización del responsable. No instalar una tarea productiva en esta fase.
+Desde PowerShell, con una copia local del script de registro, suministrar parámetros explícitos `Distribution`, `LinuxUser`, `WindowsUser`, `RepoRoot`, `InputRoot`, `ArchiveDest`, `Mount`, `TableId` y un TaskName exclusivo de DEV. Ejecutar desde una consola PowerShell nativa, no a través de un cuadro de credenciales abierto desde WSL. La contraseña de la cuenta Windows se solicita localmente mediante `Read-Host -AsSecureString`; no se comparte por chat ni Git. El PIN de Windows Hello no es la contraseña requerida por el registro con sesión cerrada. Comprobar que la cuenta dispone del permiso de inicio como tarea por lotes y puede iniciar WSL sin sesión abierta. Primero registrar deshabilitada y verificar acción, trigger y permisos. Usar datos sintéticos, rutas aisladas, staging del repositorio DEV y destino de prueba. Habilitar y ejecutar únicamente tras validación y autorización del responsable. No instalar una tarea productiva en esta fase.
 
 Referencias del mecanismo:
 - [New-ScheduledTaskSettingsSet](https://learn.microsoft.com/powershell/module/scheduledtasks/new-scheduledtasksettingsset).
@@ -47,10 +47,18 @@ Cada invocación devuelve código 0 para OK, WARNING, EMPTY y SKIPPED_LOCKED; 1 
 
 Para un BLOCKED o ERROR, inspeccionar primero el JSON diario (reason, blocked_run_id y eventos); después el run.json del ID mencionado y los registros detallados. No eliminar manifiestos ni repetir la extracción para desbloquear. Resolver los lotes manuales desde el orquestador E26, previa revisión. El supervisor intentará continuar en la siguiente invocación si la evidencia lo permite.
 
-## Evidencia local y pendientes
+## Evidencia inicial local (anterior a DEV)
 
 - 20/20 pruebas sintéticas nuevas del supervisor: calendario, orden de meses, resultado vacío, inexistencia de mes, concurrencia, caída de montaje, documentos recientes, interrupción previa, reconciliación al finalizar, manifiesto/checkpoint ausente, journal manual, reintentos acumulados, prevalidación inerte y fallo de configuración.
 - 3/3 pruebas existentes de psg_state: persistencia y bloqueo heredado incluso ante SIGKILL del padre, y evidencia de traslado.
 - 2/2 pruebas específicas nuevas de identidad reservada: lote vacío simulado, rechazo de ID inválido y no reemplazo. Se ejecutaron con un stub exclusivo del import PyArrow (no se invocó Parquet); no equivalen a regresión funcional con dependencias reales.
 - Verificación de sintaxis Python y ayuda CLI. PowerShell no disponible en este entorno; el script Windows se revisó documentalmente, no se ejecutó ni registró tarea.
-- Pendiente regresión completa sobre las dependencias fijadas (entorno local sin PyArrow y pandas 2.2.3), prueba integrada DEV con versiones de dependencias del proyecto, programación WSL real sin sesión interactiva, casos de ejecución omitida, recuperación, validación de disponibilidad y responsable, correo/monitor ausencias (diferidos), autorización y despliegue. E32 sigue abierta. No se incrementa automáticamente la versión ni se modifica PRD.
+- Al finalizar el desarrollo inicial quedaban pendientes la regresión completa y la prueba integrada DEV, además de las pruebas de operación desatendida, alertas y despliegue. Las evidencias DEV posteriores se registran a continuación; no se modificó PRD.
+
+## Evidencias de DEV — 20/12/2026
+
+- Rama `feature/psg-operacion-diaria-e32`, commit `1677ceecf29ef5022ba7682d7f8413a5a1af167a`. Se creó un worktree separado porque el DEV previo contenía cambios locales. Python 3.12.3 del entorno existente; `pip check` sin dependencias rotas. Regresión consolidada: 187/187 pruebas (86 extractor, 22 transformador, 36 cargador simulado, 43 scripts). La primera pasada de scripts encontró que `staging` no existía en el worktree limpio; se crearon `staging` y `logs` vacíos y se repitió solo esa suite (43/43 OK). No se tocó el entorno Python.
+- DEV Windows zona `Romance Standard Time`, distribución Ubuntu WSL2, usuario Linux `rom`. Se verificó invocación de Python mediante `wsl.exe -d Ubuntu -u rom --exec` desde Windows.
+- Copia aislada del código con proyecto ficticio `e32-test-inexistente.synthetic.psg_smoke_test`, credencial ficticia y dos carpetas mensuales vacías en NTFS/DrvFs. Ejecución manual el 20/12 a las 11:02:33 UTC: ambos lotes EMPTY, auditorías OK, cero filas y ningún job BigQuery. Se observó una irregularidad de pegado en Bash, pero los dos manifiestos de lote y la bitácora final confirmaron éxito.
+- Prueba de disparador temporal en sesión **interactiva**: `OBSINO-PSG-E32-DEV-SMOKE`, fecha/hora local 12:19:05 (11:19:05 UTC), `LastTaskResult = 0`, `NumberOfMissedRuns = 0`, nueva bitácora EMPTY, dos lotes EMPTY, cero filas y ningún job BigQuery. Se retiró la tarea temporal, conservando evidencias. No se modificó la zona horaria. La prueba con modalidad Password no se completó porque el cuadro de credenciales perdía el foco y no se recordaba la contraseña DEV; el PIN no la sustituye. Se actualiza el instalador productivo para solicitud segura en consola nativa; queda pendiente la prueba real de ese instalador.
+- El responsable aprobó preparar MINOR v6.1.0, compatible con la versión anterior. Esta evidencia acredita regresión y disparo real en sesión abierta, **no** ejecución sin sesión, recuperación efectuada por disparador omitido, validación específica en WSL1 o envío de alertas. E32 no se cierra; producción conserva v6.0.2 hasta nueva autorización.

@@ -49,13 +49,21 @@ $action = New-ScheduledTaskAction -Execute $wsl -Argument $arguments
 $trigger = New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours(3))
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -Disable
 if ($PSCmdlet.ShouldProcess($TaskName, 'Registrar tarea diaria deshabilitada')) {
-    $credential = Get-Credential -UserName $WindowsUser -Message 'Cuenta Windows propietaria de la distribución WSL'
-    if ($null -eq $credential -or $credential.UserName -ne $WindowsUser) {
-        throw 'Cuenta Windows no confirmada.'
+    # Desde PowerShell nativo: evitar ventana modal al invocar desde WSL.
+    $secret = Read-Host "Contraseña de la cuenta Windows $WindowsUser" -AsSecureString
+    if ($null -eq $secret -or $secret.Length -eq 0) {
+        throw 'Contraseña no proporcionada.'
     }
-    # La contraseña se solicita localmente; no se registra ni se guarda en Git.
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
-        -User $credential.UserName -Password ($credential.GetNetworkCredential().Password) -RunLevel Limited `
-        -Description 'OBSINO PSG diario, 03:00 Colombia, recuperación y registro local.'
-    Remove-Variable credential
+    try {
+        $credential = [pscredential]::new($WindowsUser, $secret)
+        # La contraseña se solicita localmente; no se registra ni se guarda en Git.
+        Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
+            -User $credential.UserName -Password ($credential.GetNetworkCredential().Password) -RunLevel Limited `
+            -Description 'OBSINO PSG diario, 03:00 Colombia, recuperación y registro local.'
+    }
+    finally {
+        Remove-Variable credential -ErrorAction SilentlyContinue
+        $secret.Dispose()
+        Remove-Variable secret -ErrorAction SilentlyContinue
+    }
 }

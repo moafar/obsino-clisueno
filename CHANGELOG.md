@@ -1,6 +1,18 @@
+# v6.1.0 — Operación diaria PSG y registro de eventos
+
+**Fecha de preparación:** 2026-12-20. **Estado:** candidato MINOR aprobado para preparación, en `feature/psg-operacion-diaria-e32`; pendiente promoción y despliegue. PRD permanece en v6.0.2.
+
+- Añade `scripts/run_psg_daily.py`: selección del mes anterior y actual según America/Bogota, exclusión compartida con tareas manuales y reanudación conservadora de lotes automáticos con identidad reservada. Máximo tres reanudaciones por lote y esperas de 5, 15 y 30 minutos. No reintenta indiscriminadamente errores de integridad; no reemplaza datos ni artefactos.
+- Añade bitácora diaria persistente y atómica en `logs/psg_daily/`, excluida de Git, con estado, recuentos, job_id, tiempos, versión, eventos de recuperación y motivos codificados; conserva los logs por lote existentes. Añade parámetro compatible `--execution-id` al orquestador PSG.
+- Añade instalador de tarea Windows que registra inicialmente deshabilitada, a las 03:00 Colombia, con políticas de inicio cuando vuelva a estar disponible y exclusión de instancias. La contraseña de la cuenta Windows se solicita sin eco en PowerShell nativo; no se guarda en Git.
+- Validación DEV comunicada por el responsable: `pip check` satisfactorio, Python 3.12.3, 187/187 pruebas (86 extracción, 22 transformación, 36 carga simulada, 43 scripts) tras crear staging/logs en el worktree nuevo. En WSL2 se comprobaron dos lotes vacíos mediante ejecución manual y otra programada a las 12:19:05 hora España, con auditorías OK, bitácora EMPTY, código 0 y sin trabajos BigQuery. La tarea de prueba interactiva se retiró. La modalidad con sesión cerrada no se verificó: la cuenta DEV no disponía de contraseña recordada. El instalador productivo actualizado requiere validación PowerShell/WSL1 antes de habilitarlo.
+- No cambia el esquema físico BigQuery, el contrato CSV/Parquet, las dependencias, el flujo manual ni XPAP. E32 sigue abierta: programación desatendida real, recuperación de ejecuciones omitidas y alertas por correo pendientes. Ver [diseño y operación E32](docs/e32_operacion_diaria_psg.md).
+
+---
+
 # v6.0.2 — Archivado PSG con resolución de colisiones de nombre
 
-**Fecha de preparación:** 2026-12-19. **Estado:** PATCH validado localmente con datos sintéticos; despliegue en PRD pendiente.
+**Fecha de preparación:** 2026-12-19. **Estado:** PATCH desplegado en PRD el 19/12/2026, commit `8af452087acc40dab3446af165ea3949d37d03ad`; 42/42 pruebas de archivado en WSL1 y lotes noviembre/diciembre conciliados según el operador. E30 cerrado el 20/12/2026.
 
 - Ante un nombre de archivado ocupado por otro archivo regular, se conserva el destino original y se selecciona un nombre alternativo con sufijo `__<meta_uuid>` antes de persistir el journal. La auditoría informa la cantidad recuperada como advertencia no bloqueante.
 - Se conserva la selección persistida para reintentos y recuperación; no se recalcula el MD5 ni se modifica la política existente de duplicados por UUID. No se elude la exclusión, el movimiento sin reemplazo ni las validaciones de evidencia. Un destino alternativo ocupado, una ruta no regular, una colisión concurrente posterior a la selección o un fallo de integridad/permiso requieren revisión.
@@ -11,7 +23,7 @@
 
 # v6.0.1 — Corrección de la calidad de fechas PSG
 
-**Estado:** candidato PATCH aprobado en `integration/psg-evoluciones`. PRD continúa en v6.0.0 (`9dbaef0`).
+**Estado histórico:** PATCH aprobado en `integration/psg-evoluciones`; instalado en PRD antes del lote octubre del 19/12/2026 y sustituido por v6.0.2. La conciliación de 2023 se acreditó en E30 el 20/12/2026.
 
 - Auditoría y transformación aplican el mismo criterio estricto de calendario. Las fechas de estudio inválidas o ausentes generan una advertencia y llegan a BigQuery como NULL con la incidencia y el valor original. Se conservan el CSV original y los controles técnicos bloqueantes.
 - La corrección mantiene el contrato CSV y Parquet y el esquema físico de BigQuery. [Procedimiento para continuar desde el CSV de 2023](docs/pt07_validacion_despliegue.md#corrección-de-calidad-de-fechas-psg-tras-el-despliegue).
