@@ -18,6 +18,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.psg_state import psg_lock, save, sync_dir
+from scripts.psg_postgres_audit import report_safely
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGING = ROOT / "staging"
@@ -69,14 +70,14 @@ def read_record(path):
 
 
 class Journal:
-    def __init__(self, directory, day, destination):
+    def __init__(self, directory, day, destination, requested_table_id=None):
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.tick = time.monotonic()
         self.id = new_id()
         self.path = directory / f"{self.id}.json"
         self.data = {"id": self.id, "date_colombia": day.isoformat(),
                      "started_at": now(), "state": "STARTING", "destination": destination,
-                     "events": []}
+                     "events": [], "requested_table_id": requested_table_id}
         markers = sorted(p.name for p in ROOT.glob("v*") if re.fullmatch(r"v\d+\.\d+\.\d+", p.name))
         self.data["version"] = markers[0] if len(markers) == 1 else None
         try:
@@ -326,7 +327,7 @@ def run_batch(journal, run_id, source, archive, mount, staging, table_id, destin
 
 def daily(source_root, archive, mount, table_id, *, day=None, staging=None, logs=None):
     day = day or datetime.now(BOGOTA).date()
-    journal = Journal(Path(logs or LOGS), day, None)
+    journal = Journal(Path(logs or LOGS), day, None, requested_table_id=table_id)
     try:
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_id) or table_id.lower() == "tbl_psg_legacy_prd":
             raise Blocked("TABLA_CANONICA_INVALIDA")
@@ -406,6 +407,8 @@ def main():
         path = daily(args.input_root, args.archive_dest, args.mount, args.table_id)
         state = read_record(path)["state"]
         print(f"PSG DAILY {state}: {path}", flush=True)
+        report_safely(root=ROOT, logs=path.parent, requested_table_id=args.table_id,
+                      invocation_id=path.stem)
         return 0 if state in TERMINAL | {"SKIPPED_LOCKED"} else 1
     except (Exception, KeyboardInterrupt) as error:
         print(f"PSG DAILY ERROR: {type(error).__name__}", file=sys.stderr)
