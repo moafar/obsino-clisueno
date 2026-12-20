@@ -57,7 +57,10 @@ def preflight(source, archive, mount, staging, credentials):
 
 
 def run(source: Path | None = None, archive: Path | None = None, mount: Path | None = None,
-        table_id: str | None = None, resume_id: str | None = None) -> Path:
+        table_id: str | None = None, resume_id: str | None = None,
+        execution_id: str | None = None) -> Path:
+    if execution_id and (resume_id or not re.fullmatch(r"[0-9]{8}T[0-9]{6}_[0-9a-f]{32}", execution_id)):
+        raise ValueError("Identificador de ejecución nueva inválido o incompatible con --resume")
     staging = STAGING.resolve(strict=True)
     with psg_lock(staging, blocking=False) as descriptor:
         if resume_id:
@@ -83,7 +86,7 @@ def run(source: Path | None = None, archive: Path | None = None, mount: Path | N
             if not all((source, archive, mount, table_id)):
                 raise ValueError("Una ejecución nueva requiere input, archive-dest, mount y table-id")
             source, archive, mount = (p.resolve() for p in (source, archive, mount))
-            execution = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex
+            execution = execution_id or (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex)
             folder = staging / "psg_runs" / execution
             folder.mkdir(parents=True, exist_ok=False)
             sync_dir(folder.parent)
@@ -240,11 +243,12 @@ def main():
     parser.add_argument("--mount", type=Path, help="Montaje documental real, por ejemplo /mnt/e")
     parser.add_argument("--table-id", help="Tabla canónica de destino explícita")
     parser.add_argument("--resume", help="Identificador de ejecución a reanudar")
+    parser.add_argument("--execution-id", help="Identificador reservado por la operación diaria para una ejecución nueva")
     args = parser.parse_args()
-    if args.resume and any((args.input, args.archive_dest, args.mount, args.table_id)):
+    if args.resume and any((args.input, args.archive_dest, args.mount, args.table_id, args.execution_id)):
         parser.error("--resume reutiliza las rutas y el destino registrados")
     try:
-        run(args.input, args.archive_dest, args.mount, args.table_id, resume_id=args.resume)
+        run(args.input, args.archive_dest, args.mount, args.table_id, resume_id=args.resume, execution_id=args.execution_id)
         return 0
     except (Exception, KeyboardInterrupt) as error:
         print(f"Orquestación PSG detenida: {type(error).__name__}", file=sys.stderr)

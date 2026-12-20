@@ -71,6 +71,25 @@ class RunPsgTest(unittest.TestCase):
     def record(self):
         return json.loads(next(self.root.glob("psg_runs/*/run.json")).read_text())
 
+    def test_reserved_execution_id_empty_and_no_replacement(self):
+        self.rows = 0
+        execution = "20261220T080000_" + "a" * 32
+        with patch.object(runner, "STAGING", self.root), patch.object(runner, "preflight"), \
+             patch.object(runner.subprocess, "run", side_effect=self.cli), redirect_stdout(io.StringIO()):
+            path = runner.run(self.source, self.archive, self.root, "synthetic_test", execution_id=execution)
+            self.assertEqual(self.root / "psg_runs" / execution / "run.json", path)
+            self.assertEqual("EMPTY", json.loads(path.read_text())["state"])
+            with self.assertRaises(FileExistsError):
+                runner.run(self.source, self.archive, self.root, "synthetic_test", execution_id=execution)
+            self.assertEqual(["1_extract"], self.calls)
+
+    def test_reserved_execution_id_validation(self):
+        for invalid in ("../escape", "bad", "20261220T080000_" + "g" * 32):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                runner.run(self.source, self.archive, self.root, "synthetic_test", execution_id=invalid)
+        with self.assertRaises(ValueError):
+            runner.run(resume_id="old", execution_id="20261220T080000_" + "a" * 32)
+
     def test_success_and_warnings(self):
         for warning in (False, True):
             self.warning = warning
