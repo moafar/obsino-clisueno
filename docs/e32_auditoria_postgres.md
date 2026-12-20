@@ -1,6 +1,6 @@
 # E32 — Auditoría centralizada de la operación PSG
 
-**Estado:** desarrollo autorizado el 20/12/2026 en `feature/psg-audit-postgres`, desde `8f52693b7439c60534dec7e9d9f74878e77e3559` (main v6.1.0). Sin promoción ni despliegue. E32 permanece abierta.
+**Estado:** candidato MINOR v6.2.0 aprobado y preparado el 20/12/2026 en `feature/psg-audit-postgres`, desde `8f52693b7439c60534dec7e9d9f74878e77e3559` (main v6.1.0). Implementación de referencia `5979172c017f05cd4d02e556e10341bc907f6789`, validada en DEV y WSL1 según evidencias posteriores. Sin promoción ni despliegue. E32 permanece abierta.
 
 ## Infraestructura acreditada por el operador
 
@@ -75,4 +75,14 @@ El comando termina en 0 si la réplica no tiene errores y en 1 si está deshabil
 
 - 21/21 pruebas sintéticas nuevas: estados, recuentos, errores sin datos sensibles, destino, identidad, hash, comprobantes, caída de conexión, commit incierto, duplicación, concurrencia, permisos de archivo de contraseña y parámetros de SSH; SQL y túnel simulados.
 - Regresión: 20/20 supervisor diario, 3/3 primitivas de persistencia y bloqueo; 44 pruebas en total. Compilación sintáctica de scripts y comprobación de exclusión en Git del archivo de configuración y comprobantes. Pruebas ejecutadas sobre archivos seleccionados del commit base verificados por hash en un entorno Linux/Python 3.12.16, sin PyArrow ni acceso a PostgreSQL/WSL1 reales. No se ejecutó la suite completa del repositorio (187 pruebas previas) ni se instalaron dependencias en PRD.
-- Antes de promoción: validar suite completa en DEV con dependencias fijadas; validar el nuevo socket de control SSH y passfile en WSL1, comprobar envío idempotente en transacción revertida y confirmar comportamiento sin sesiones interactivas. El ensayo de infraestructura con el túnel SSH manual no equivale a una validación del nuevo lanzador. Autorizar por separado versión, promoción y despliegue.
+- En esa validación inicial quedaban pendientes la regresión completa DEV, el nuevo lanzador WSL1 y la ejecución sin sesión interactiva. Autorizar por separado versión, promoción y despliegue.
+
+## Validación posterior y preparación v6.2.0 — 20/12/2026
+
+Evidencias comunicadas por el operador sobre el commit de implementación `5979172c017f05cd4d02e556e10341bc907f6789`:
+
+- Worktree DEV independiente y entorno Python aislado con dependencias de las tres capas y Psycopg 3.3.6 bajo constraints; `pip check`: No broken requirements found.
+- Regresión integral desde la raíz del repositorio: extracción 86/86 en 5,848 s; transformación 22/22 en 31,263 s; carga 36/36 en 19,711 s; scripts 64/64 en 15,000 s. Total **208/208**. Los avisos de UUID repetidos en pruebas sintéticas de transformación fueron esperados; todas las suites finalizaron OK.
+- En TERMINAL WSL1 se clonó la rama en directorio temporal independiente, commit comprobado, con entorno aislado Psycopg 3.3.6. El módulo real `row_from_journal`, `connect` y `send_row` se probó usando un JSON sintético EMPTY y un passfile temporal modo 0600, con túnel SSH de control automatizado. Dos envíos idempotentes dentro de una transacción externa `force_rollback=True`; consulta posterior confirmó inexistencia del ID de ensayo. Se cerró túnel y retiró credencial temporal al terminar. Sin cambios en `clisueno2`, esquema, BigQuery ni tarea Windows productiva.
+- Esta prueba acredita el socket de control OpenSSH y la autenticación PostgreSQL mediante passfile en WSL1, no la ejecución programada sin sesión Windows del nuevo módulo ni la persistencia de una auditoría productiva. E32 continúa abierta (31/36). La política SSH específica permanece diferida por decisión del responsable.
+- El responsable aprobó la preparación MINOR v6.2.0 por incorporación funcional compatible. Pendiente prueba del nuevo módulo sin sesión interactiva, autorización de promoción y despliegue, configuración local productiva y verificación de la primera ejecución real. No se repitieron pruebas tras cambios exclusivamente documentales y de marcador.
