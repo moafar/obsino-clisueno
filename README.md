@@ -17,7 +17,7 @@ source .venv/bin/activate
 
 PSG conserva CSV crudo y publica Parquet tipado (PyArrow/Snappy). Documentos y archivo
 permanecen en NTFS. Staging y estados se guardan en el sistema de archivos Linux de WSL. XPAP mantiene XLSX.
-**v6.1.0** está desplegada en PRD (`9ab77ec62b8679f51fddeab9a400ab20f9de3df5`); el operador confirmó la habilitación de la tarea diaria a las 03:00 Colombia desde el 21/12/2026. E32 sigue abierta. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md) y el [diseño y operación E32](docs/e32_operacion_diaria_psg.md). El candidato **v6.2.0**, preparado en `feature/psg-audit-postgres` y todavía no promovido ni desplegado, añade la réplica opcional de auditoría hacia PostgreSQL descrita en [E32 — auditoría PostgreSQL](docs/e32_auditoria_postgres.md); requiere configuración explícita y autorización de despliegue.
+**v6.1.0** está desplegada en PRD (`9ab77ec62b8679f51fddeab9a400ab20f9de3df5`); el operador confirmó la habilitación de la tarea diaria a las 03:00 Colombia desde el 21/12/2026. E32 sigue abierta. Consulta el [CHANGELOG](CHANGELOG.md), el [TODO](TODO.md) y el [diseño y operación E32](docs/e32_operacion_diaria_psg.md). **v6.2.0**, aprobada para promoción a `main` mediante [PR #16](https://github.com/moafar/obsino-clisueno/pull/16) y pendiente de despliegue, añade la réplica opcional de auditoría hacia PostgreSQL descrita en [E32 — auditoría PostgreSQL](docs/e32_auditoria_postgres.md); requiere configuración explícita y autorización de despliegue.
 
 Proyecto ETL modular para procesamiento clínico de estudios de sueño, organizado en tres capas independientes:
 
