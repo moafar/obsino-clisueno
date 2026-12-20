@@ -106,3 +106,7 @@ Evidencias comunicadas por el operador (sin inspección directa del servidor ni 
 - Programador `OBSINO-PSG-Diario`: próxima ejecución 21/12/2026 03:00 Colombia; LastRunTime 30/11/1999 00:00 y LastTaskResult 267011 (todavía no ejecutada). Sin cambio de horario ni de tarea.
 
 Criterio pendiente de validación: conciliar el resultado de la primera ejecución programada con el JSON diario finalizado, su comprobante de envío y exactamente una fila de `clisueno_psg_daily` en `obsino.audit.load_control`, comparando ID, hash, estado, tiempos y recuentos según el contrato. No forzar una nueva carga para obtener evidencia. E32 continúa abierta (31/36); pendientes de monitor, disparos omitidos, recuperación operativa, alertas y política SSH específica diferida.
+
+## Actualización del monitor — 20/12/2026
+
+El operador confirmó la adaptación de Metabase al semáforo PSG con estados 0–5 y el gráfico de disponibilidad de los últimos 30 días, separado de `audit.load_control`. Se creó e inicializó `audit.psg_daily_availability` en mineriaino; 30 días y 335 estudios. El posterior refresco automático se desarrolla de forma independiente, condicionado a permisos y activación expresa. Véase [disponibilidad PSG](e32_disponibilidad_psg.md). La validación de la primera ejecución productiva y la recuperación siguen pendientes.

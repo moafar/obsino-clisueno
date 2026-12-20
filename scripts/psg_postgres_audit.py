@@ -43,6 +43,7 @@ class Config:
     pg_database: str
     pg_user: str
     pg_passfile: str
+    availability_enabled: bool = False
 
     @property
     def target(self):
@@ -51,7 +52,9 @@ class Config:
     @classmethod
     def load(cls, path):
         config = cls(**json.loads(Path(path).read_text(encoding="utf-8")))
-        if not all(isinstance(v, str) and v for v in vars(config).values()):
+        if (type(config.availability_enabled) is not bool
+                or not all(isinstance(v, str) and v for k, v in vars(config).items()
+                           if k != "availability_enabled")):
             raise ValueError("CONFIGURACION_INVALIDA")
         if not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*",
                             config.destination):

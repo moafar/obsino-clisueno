@@ -19,6 +19,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.psg_state import psg_lock, save, sync_dir
 from scripts.psg_postgres_audit import report_safely
+from scripts.psg_availability import refresh_safely
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGING = ROOT / "staging"
@@ -405,10 +406,14 @@ def main():
     args = parser.parse_args()
     try:
         path = daily(args.input_root, args.archive_dest, args.mount, args.table_id)
-        state = read_record(path)["state"]
+        record = read_record(path)
+        state = record["state"]
         print(f"PSG DAILY {state}: {path}", flush=True)
         report_safely(root=ROOT, logs=path.parent, requested_table_id=args.table_id,
                       invocation_id=path.stem)
+        if state in TERMINAL:
+            refresh_safely(root=ROOT, logs=path.parent, destination=record.get("destination"),
+                           invocation_id=path.stem)
         return 0 if state in TERMINAL | {"SKIPPED_LOCKED"} else 1
     except (Exception, KeyboardInterrupt) as error:
         print(f"PSG DAILY ERROR: {type(error).__name__}", file=sys.stderr)
